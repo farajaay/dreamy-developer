@@ -16,7 +16,7 @@ It supports the full loop: evidence intake → physics analysis → 3D reconstru
 | `/reconstruct` | Real-scale, physics-driven 3D scene (Three.js) you can orbit, with exports to a standalone **Three.js HTML scene** and a **Blender Python script** — both keyframed from the calculation. |
 | `/methodology` | 16-step workflow, RCA methods, required-expertise matrix, evidence classes, witness-interview guide, and the agent's operating prompt. |
 | `/agent` | Chat with the investigation agent (Claude). Degrades gracefully to a local template when no API key is set. |
-| `/cases` | **Persisted investigation cases** (backed by the Python API + Supabase): intake, evidence register and physics calculations, with the AI agent reasoning over the saved case. |
+| `/cases` | **Persisted investigation cases** (backed by the Python API + Supabase): intake, evidence register (drag-and-drop multi-file upload with progress), physics calculations, the AI agent reasoning over the saved case, and one-click **report export** (Markdown / printable HTML → PDF). |
 
 ## Architecture
 

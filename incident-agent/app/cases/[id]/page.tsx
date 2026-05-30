@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { api, API_BASE, type Case, type EvidenceItem, type Health } from "@/lib/api";
+import { api, API_BASE, uploadEvidenceWithProgress, type Case, type EvidenceItem, type Health } from "@/lib/api";
+import { reportMarkdown, reportHtml } from "@/lib/report";
+import { downloadText, openHtmlInNewTab } from "@/lib/download";
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 
@@ -102,7 +104,24 @@ export default function CaseWorkspace() {
         onBlur={saveIntake}
         className="mt-2 w-full bg-transparent text-3xl font-semibold tracking-tight focus:outline-none"
       />
-      <p className="mono text-[11px] text-[color:var(--color-dim)]">{c.id} · updated {new Date(c.updated_at).toLocaleString()}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="mono text-[11px] text-[color:var(--color-dim)]">{c.id} · updated {new Date(c.updated_at).toLocaleString()}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="eyebrow">Export report</span>
+          <button onClick={() => openHtmlInNewTab(reportHtml(c))}
+            className="rounded-md bg-[color:var(--color-amber)] px-3 py-1 text-xs font-medium text-[color:var(--color-bg)] hover:bg-[color:var(--color-amber-soft)]">
+            Printable / PDF
+          </button>
+          <button onClick={() => downloadText(`report-${c.id}.html`, reportHtml(c), "text/html")}
+            className="rounded-md border border-[color:var(--color-line-strong)] px-3 py-1 text-xs hover:border-[color:var(--color-amber)]">
+            .html
+          </button>
+          <button onClick={() => downloadText(`report-${c.id}.md`, reportMarkdown(c), "text/markdown")}
+            className="rounded-md border border-[color:var(--color-line-strong)] px-3 py-1 text-xs hover:border-[color:var(--color-amber)]">
+            .md
+          </button>
+        </div>
+      </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
         {/* left column: intake + analysis */}
@@ -224,6 +243,13 @@ function CalculationsPanel({ caseData, calcs, onAdded }: { caseData: Case; calcs
   );
 }
 
+interface UploadJob {
+  name: string;
+  progress: number; // 0..1
+  status: "queued" | "uploading" | "done" | "error";
+  error?: string;
+}
+
 function EvidencePanel({
   caseData,
   storageConfigured,
@@ -237,36 +263,55 @@ function EvidencePanel({
   const [label, setLabel] = useState("");
   const [classification, setClassification] = useState("Physical");
   const [description, setDescription] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [jobs, setJobs] = useState<UploadJob[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function reset() {
-    setLabel("");
-    setDescription("");
-    setFile(null);
+  async function addNote() {
+    if (!note.trim()) return;
+    setErr(null);
+    try {
+      const item: EvidenceItem = { label: note.trim(), classification, description: description.trim() };
+      onUpdated(await api.updateCase(caseData.id, { evidence: [...evidence, item] }));
+      setNote("");
+      setDescription("");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Add failed.");
+    }
+  }
+
+  async function uploadFiles(files: File[]) {
+    if (files.length === 0 || uploading) return;
+    setErr(null);
+    setUploading(true);
+    setJobs(files.map((f) => ({ name: f.name, progress: 0, status: "queued" })));
+
+    // Sequential — each upload reads-appends-saves the case server-side.
+    for (let i = 0; i < files.length; i++) {
+      setJobs((js) => js.map((j, idx) => (idx === i ? { ...j, status: "uploading" } : j)));
+      try {
+        const updated = await uploadEvidenceWithProgress(
+          caseData.id,
+          { label: label.trim() ? `${label.trim()} — ${files[i].name}` : files[i].name, classification, description: description.trim(), file: files[i] },
+          (frac) => setJobs((js) => js.map((j, idx) => (idx === i ? { ...j, progress: frac } : j))),
+        );
+        onUpdated(updated);
+        setJobs((js) => js.map((j, idx) => (idx === i ? { ...j, status: "done", progress: 1 } : j)));
+      } catch (e) {
+        setJobs((js) => js.map((j, idx) => (idx === i ? { ...j, status: "error", error: e instanceof Error ? e.message : "failed" } : j)));
+      }
+    }
+    setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  async function add() {
-    if (!label.trim()) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      if (file) {
-        // multipart upload -> Supabase Storage, server appends the item
-        onUpdated(await api.uploadEvidence(caseData.id, { label: label.trim(), classification, description: description.trim(), file }));
-      } else {
-        const item: EvidenceItem = { label: label.trim(), classification, description: description.trim() };
-        onUpdated(await api.updateCase(caseData.id, { evidence: [...evidence, item] }));
-      }
-      reset();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Add failed.");
-    } finally {
-      setBusy(false);
-    }
+  function onDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    uploadFiles(Array.from(e.dataTransfer.files));
   }
 
   async function remove(idx: number) {
@@ -281,7 +326,7 @@ function EvidencePanel({
           <div key={i} className="flex items-start justify-between gap-2 rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
             <div className="min-w-0">
               <span className="mono rounded bg-[color:var(--color-panel-2)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-cyan)]">{e.classification}</span>{" "}
-              <span className="font-medium">{e.label}</span>
+              <span className="font-medium break-words">{e.label}</span>
               {e.description && <div className="text-[color:var(--color-muted)]">{e.description}</div>}
               {e.file_url &&
                 (IMAGE_RE.test(e.file_url) ? (
@@ -300,43 +345,74 @@ function EvidencePanel({
         ))}
       </div>
 
-      <div className="mt-4 space-y-2 border-t border-[color:var(--color-line)] pt-4">
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Evidence label"
-          className="w-full rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
+      <div className="mt-4 space-y-3 border-t border-[color:var(--color-line)] pt-4">
         <div className="flex gap-2">
           <select value={classification} onChange={(e) => setClassification(e.target.value)}
             className="rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none">
             {CLASSES.map((c) => <option key={c} value={c} className="bg-[color:var(--color-panel)]">{c}</option>)}
           </select>
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optional)"
+          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (applies to additions)"
             className="flex-1 rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="block w-full text-[11px] text-[color:var(--color-muted)] file:mr-2 file:rounded-md file:border-0 file:bg-[color:var(--color-panel-2)] file:px-3 file:py-1.5 file:text-[11px] file:text-[color:var(--color-fg)] hover:file:bg-[color:var(--color-line-strong)]"
-          />
-          {file && (
-            <button onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} className="shrink-0 text-[10px] text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">
-              clear
-            </button>
-          )}
+        {/* metadata-only note */}
+        <div className="flex gap-2">
+          <input value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addNote()}
+            placeholder="Add a non-file item (e.g. witness account)…"
+            className="flex-1 rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
+          <button onClick={addNote} className="shrink-0 rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ note</button>
         </div>
 
-        {file && !storageConfigured && (
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Optional label prefix for uploaded files"
+          className="w-full rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
+
+        {/* drag-and-drop zone */}
+        <div
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          onClick={() => fileInputRef.current?.click()}
+          className={`cursor-pointer rounded-lg border border-dashed px-3 py-5 text-center text-xs transition-colors ${
+            dragging ? "border-[color:var(--color-amber)] bg-[color:var(--color-amber)]/10" : "border-[color:var(--color-line-strong)] hover:border-[color:var(--color-amber)]"
+          }`}
+        >
+          <span className="text-[color:var(--color-muted)]">
+            {uploading ? "Uploading…" : <>Drag &amp; drop evidence files here, or <span className="text-[color:var(--color-amber)]">browse</span> — multiple allowed</>}
+          </span>
+          <input ref={fileInputRef} type="file" multiple hidden
+            onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))} />
+        </div>
+
+        {!storageConfigured && (
           <p className="text-[10px] text-[color:var(--color-yellow)]">
-            File storage isn&apos;t configured — set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (and an
-            &quot;evidence&quot; bucket) on the backend to attach files. The item will still upload once configured.
+            File storage isn&apos;t configured — set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (and an &quot;evidence&quot; bucket) on the backend. Uploads will return an error until then.
           </p>
         )}
         {err && <p className="text-[10px] text-[color:var(--color-red)]">{err}</p>}
 
-        <button onClick={add} disabled={busy} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)] disabled:opacity-50">
-          {busy ? "Uploading…" : file ? "+ Upload file & add evidence" : "+ Add evidence"}
-        </button>
+        {jobs.length > 0 && (
+          <ul className="space-y-1.5">
+            {jobs.map((j, i) => (
+              <li key={i} className="text-[10px]">
+                <div className="flex justify-between">
+                  <span className="truncate text-[color:var(--color-muted)]">{j.name}</span>
+                  <span className={
+                    j.status === "done" ? "text-[color:var(--color-green)]" :
+                    j.status === "error" ? "text-[color:var(--color-red)]" : "text-[color:var(--color-dim)]"
+                  }>
+                    {j.status === "error" ? j.error : j.status === "done" ? "done" : `${Math.round(j.progress * 100)}%`}
+                  </span>
+                </div>
+                <div className="mt-0.5 h-1 overflow-hidden rounded bg-[color:var(--color-panel-2)]">
+                  <div
+                    className={`h-full ${j.status === "error" ? "bg-[color:var(--color-red)]" : "bg-[color:var(--color-amber)]"}`}
+                    style={{ width: `${j.status === "error" ? 100 : Math.round(j.progress * 100)}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

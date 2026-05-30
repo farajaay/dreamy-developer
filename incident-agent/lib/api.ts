@@ -115,6 +115,51 @@ export const api = {
     req<Case>(`/cases/${id}/analyze`, { method: "POST", body: JSON.stringify({ question: question || null }) }),
 };
 
+/**
+ * Upload one evidence file with progress reporting (XHR — fetch can't report
+ * upload progress). Returns the updated case. Callers should upload files
+ * SEQUENTIALLY: each request reads-appends-saves the case server-side, so
+ * concurrent uploads would clobber each other.
+ */
+export function uploadEvidenceWithProgress(
+  id: string,
+  fields: { label: string; classification: string; description?: string; file: File },
+  onProgress?: (fraction: number) => void,
+): Promise<Case> {
+  return new Promise((resolve, reject) => {
+    const fd = new FormData();
+    fd.append("label", fields.label);
+    fd.append("classification", fields.classification);
+    fd.append("description", fields.description || "");
+    fd.append("file", fields.file);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE}/cases/${id}/evidence/upload`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as Case);
+        } catch {
+          reject(new Error("Bad response from server."));
+        }
+      } else {
+        let detail = `${xhr.status} ${xhr.statusText}`;
+        try {
+          detail = JSON.parse(xhr.responseText).detail || detail;
+        } catch {
+          /* keep default */
+        }
+        reject(new Error(detail));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network error reaching the backend."));
+    xhr.send(fd);
+  });
+}
+
 export function emptyIntake(): CaseIntake {
   return {
     title: "",
