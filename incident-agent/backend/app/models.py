@@ -1,0 +1,99 @@
+"""Pydantic models for cases, evidence and calculations."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+from pydantic import BaseModel, Field
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _id() -> str:
+    return uuid.uuid4().hex[:12]
+
+
+class EvidenceItem(BaseModel):
+    id: str = Field(default_factory=_id)
+    label: str
+    # Direct | Indirect | Witness | Digital | Physical | Procedural | Missing/weak
+    classification: str = "Physical"
+    description: str = ""
+    # storage path / public URL if a file was uploaded
+    file_url: Optional[str] = None
+
+
+class Calculation(BaseModel):
+    id: str = Field(default_factory=_id)
+    calculator_id: str
+    title: str = ""
+    inputs: dict[str, float] = Field(default_factory=dict)
+    # cached compute result (so the agent and report can read it without recompute)
+    result: dict[str, Any] = Field(default_factory=dict)
+    created_at: str = Field(default_factory=_now)
+
+
+class Intake(BaseModel):
+    title: str = ""
+    datetime: str = ""
+    location: str = ""
+    activity: str = ""
+    people_involved: str = ""
+    severity: str = ""
+    potential_severity: str = ""
+    energy_sources: str = ""
+    equipment: str = ""
+    environment: str = ""
+    immediate_actions: str = ""
+    operational_status: str = ""
+    narrative: str = ""
+
+
+class Case(BaseModel):
+    id: str = Field(default_factory=_id)
+    title: str = "Untitled incident"
+    intake: Intake = Field(default_factory=Intake)
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+    calculations: list[Calculation] = Field(default_factory=list)
+    # most recent AI analysis (markdown)
+    analysis: Optional[str] = None
+    created_at: str = Field(default_factory=_now)
+    updated_at: str = Field(default_factory=_now)
+
+
+class CaseSummary(BaseModel):
+    id: str
+    title: str
+    created_at: str
+    updated_at: str
+    evidence_count: int
+    calculation_count: int
+    has_analysis: bool
+
+
+# ---- request bodies ----
+
+class CaseCreate(BaseModel):
+    title: str = "Untitled incident"
+    intake: Optional[Intake] = None
+
+
+class CaseUpdate(BaseModel):
+    title: Optional[str] = None
+    intake: Optional[Intake] = None
+    evidence: Optional[list[EvidenceItem]] = None
+    calculations: Optional[list[Calculation]] = None
+
+
+class ComputeRequest(BaseModel):
+    calculator_id: str
+    inputs: dict[str, float] = Field(default_factory=dict)
+
+
+class AnalyzeRequest(BaseModel):
+    # optional extra question/instruction for the agent
+    question: Optional[str] = None

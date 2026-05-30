@@ -1,0 +1,101 @@
+"""The AI investigation agent — grounded in a saved case.
+
+Assembles the case (intake + evidence register + physics calculations) into a
+context block and asks Claude to produce the standard 11-section analysis.
+Degrades gracefully to a structured, case-aware template when no API key is
+configured, so the flow is testable without credentials.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Optional
+
+from .methodology import AGENT_SYSTEM_PROMPT, STANDARD_RESPONSE_STRUCTURE
+from .models import Case
+
+MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+
+
+def build_context(case: Case) -> str:
+    i = case.intake
+    lines: list[str] = [f"# CASE: {case.title}", "", "## Intake"]
+    fields = [
+        ("Title", i.title), ("Date/time", i.datetime), ("Location", i.location),
+        ("Activity", i.activity), ("People involved", i.people_involved),
+        ("Actual severity", i.severity), ("Potential severity", i.potential_severity),
+        ("Energy sources", i.energy_sources), ("Equipment", i.equipment),
+        ("Environment", i.environment), ("Immediate actions", i.immediate_actions),
+        ("Operational status", i.operational_status),
+    ]
+    for label, val in fields:
+        lines.append(f"- {label}: {val.strip() if val and val.strip() else '(not provided)'}")
+    lines += ["", "## Narrative", i.narrative.strip() or "(no narrative provided)", ""]
+
+    lines.append("## Evidence register")
+    if case.evidence:
+        for e in case.evidence:
+            extra = f" — {e.description}" if e.description else ""
+            f = f" [file: {e.file_url}]" if e.file_url else ""
+            lines.append(f"- [{e.classification}] {e.label}{extra}{f}")
+    else:
+        lines.append("- (no evidence recorded yet)")
+    lines.append("")
+
+    lines.append("## Physics calculations performed")
+    if case.calculations:
+        for c in case.calculations:
+            lines.append(f"### {c.title or c.calculator_id}")
+            res = c.result or {}
+            if res.get("inputs"):
+                ins = ", ".join(f"{q.get('label')}={q.get('value')} {q.get('unit','')}".strip() for q in res["inputs"])
+                lines.append(f"- Inputs: {ins}")
+            for r in res.get("result", []):
+                lines.append(f"- Result — {r.get('label')}: {r.get('value')} {r.get('unit','')}".rstrip())
+            if res.get("interpretation"):
+                lines.append(f"- Interpretation: {res['interpretation']}")
+            if res.get("specialistValidation"):
+                lines.append(f"- ⚠ Specialist validation: {res['specialistValidation']}")
+            lines.append("")
+    else:
+        lines.append("- (no calculations performed yet)")
+    return "\n".join(lines)
+
+
+def _template(case: Case, context: str) -> str:
+    sections = "\n".join(f"{n+1}. **{s}**\n   _…_" for n, s in enumerate(STANDARD_RESPONSE_STRUCTURE))
+    return (
+        "> **Live AI agent not configured** (no `ANTHROPIC_API_KEY`). Below is the "
+        "case-grounded template the agent fills in. The structured case data the "
+        "agent would reason over is included so you can verify grounding.\n\n"
+        f"{sections}\n\n---\n\n### Case data the agent reads\n\n```\n{context}\n```\n"
+    )
+
+
+def analyze(case: Case, question: Optional[str] = None) -> dict:
+    context = build_context(case)
+    api_key = os.getenv("ANTHROPIC_API_KEY")
+    if not api_key:
+        return {"analysis": _template(case, context), "configured": False, "model": None}
+
+    import anthropic
+
+    client = anthropic.Anthropic(api_key=api_key)
+    user_msg = (
+        "Analyse the following incident case using the standard 11-section structure. "
+        "Ground every statement in the case data; cite specific calculation results and "
+        "evidence items; separate fact from assumption; flag any contradictions and any "
+        "missing evidence that limits confidence.\n\n"
+        + context
+    )
+    if question:
+        user_msg += f"\n\nThe investigator also asks: {question}"
+
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=4096,
+        system=AGENT_SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": user_msg}],
+    )
+    text = "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
+    return {"analysis": text, "configured": True, "model": MODEL}

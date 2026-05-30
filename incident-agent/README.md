@@ -16,24 +16,40 @@ It supports the full loop: evidence intake → physics analysis → 3D reconstru
 | `/reconstruct` | Real-scale, physics-driven 3D scene (Three.js) you can orbit, with exports to a standalone **Three.js HTML scene** and a **Blender Python script** — both keyframed from the calculation. |
 | `/methodology` | 16-step workflow, RCA methods, required-expertise matrix, evidence classes, witness-interview guide, and the agent's operating prompt. |
 | `/agent` | Chat with the investigation agent (Claude). Degrades gracefully to a local template when no API key is set. |
+| `/cases` | **Persisted investigation cases** (backed by the Python API + Supabase): intake, evidence register and physics calculations, with the AI agent reasoning over the saved case. |
 
-## Stack
+## Architecture
 
-- Next.js 16 (App Router) + React 19 + TypeScript
-- Tailwind CSS v4
-- Three.js (imperative viewer, no react-three-fiber) for live 3D
-- `@anthropic-ai/sdk` for the AI agent
-
-## Run locally
-
-```bash
-npm install
-cp .env.example .env.local   # optional — only the /agent chat needs a key
-npm run dev                  # http://localhost:3000
-npm run build                # production build
+```
+incident-agent/
+├─ app, components, lib …   Next.js 16 frontend (this directory)
+└─ backend/                 FastAPI (Python) — physics, cases, agent
 ```
 
-The calculators, 3D reconstruction, intake and methodology are **fully local** and need no API key. Only `/agent` calls the model; set `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`) in `.env.local` to enable it.
+- **Frontend:** Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4. Three.js (imperative viewer, no react-three-fiber) for live 3D. The standalone `/agent` chat uses `@anthropic-ai/sdk` via a Next.js route.
+- **Backend:** FastAPI (Python) — the authoritative physics engine, case persistence to **Supabase Postgres**, evidence files to **Supabase Storage**, and the **case-grounded AI agent**. See [`backend/README.md`](backend/README.md).
+- **Data:** Supabase (Postgres + Storage). No auth yet.
+
+Both degrade gracefully: no `DATABASE_URL` → in-memory store; no `ANTHROPIC_API_KEY` → case-grounded template. So you can test the whole system with zero infrastructure.
+
+## Run locally (full stack)
+
+**1. Backend** (terminal 1):
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000     # http://localhost:8000/docs
+```
+
+**2. Frontend** (terminal 2):
+```bash
+npm install
+cp .env.example .env.local    # set NEXT_PUBLIC_API_URL if backend isn't on :8000
+npm run dev                   # http://localhost:3000
+```
+
+Open http://localhost:3000/cases → create a case → add intake, evidence and calculations → **Run analysis**. The calculators, 3D reconstruction, intake and methodology pages are fully local and work without the backend.
 
 ## Deployment (Vercel)
 

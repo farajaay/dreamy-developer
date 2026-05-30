@@ -2,6 +2,7 @@ import Link from "next/link";
 import { STANDARD_RESPONSE_STRUCTURE, ARTIFACTS } from "@/lib/methodology";
 
 const CAPABILITIES = [
+  { href: "/cases", title: "Investigation cases", body: "Create and persist cases (Python + Supabase backend): intake, evidence register and physics calculations, then run the AI agent grounded in the saved case." },
   { href: "/intake", title: "Evidence intake", body: "Structure the incident, build the evidence register and auto-generate a missing-evidence register and initial brief." },
   { href: "/physics", title: "Physics calculation engine", body: "Dropped objects, projectiles, braking, lifting tension, tipping, impact force, rotation and blast screening — every step shown with units and uncertainty." },
   { href: "/reconstruct", title: "3D reconstruction", body: "Real-scale, physics-driven 3D scenes you can orbit, plus exportable Three.js and Blender scripts traceable to the calculations." },

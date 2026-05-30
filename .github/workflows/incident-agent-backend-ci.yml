@@ -1,0 +1,71 @@
+name: Incident Agent Backend CI
+
+# Installs the FastAPI backend and runs an end-to-end smoke test (in-memory
+# store + template agent, no external services) so the case + physics + agent
+# flow stays green.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "incident-agent/backend/**"
+      - ".github/workflows/incident-agent-backend-ci.yml"
+  pull_request:
+    paths:
+      - "incident-agent/backend/**"
+      - ".github/workflows/incident-agent-backend-ci.yml"
+
+concurrency:
+  group: incident-agent-backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Install & smoke test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: incident-agent/backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: incident-agent/backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: End-to-end smoke test
+        run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          from app.main import app
+
+          c = TestClient(app)
+          assert c.get("/health").json()["status"] == "ok"
+
+          cals = c.get("/physics/calculators").json()
+          assert len(cals) == 8, cals
+
+          comp = c.post("/physics/compute", json={"calculator_id": "dropped-object",
+                                                  "inputs": {"height": 10, "mass": 5, "stopDist": 0.05}}).json()
+          assert comp["result"], comp
+          assert len(comp["trajectory"]["points"]) > 1
+
+          case = c.post("/cases", json={"title": "CI smoke case"}).json()
+          cid = case["id"]
+          c.post(f"/cases/{cid}/calculations",
+                 json={"calculator_id": "tipping", "inputs": {"cogHeight": 1.6, "baseHalfWidth": 0.6, "lateralAccel": 4}})
+          analyzed = c.post(f"/cases/{cid}/analyze", json={}).json()
+          assert analyzed["analysis"], analyzed
+          assert len(analyzed["calculations"]) == 1
+
+          # unknown calculator -> 404
+          assert c.post("/physics/compute", json={"calculator_id": "nope", "inputs": {}}).status_code == 404
+          print("backend smoke test OK")
+          PY
