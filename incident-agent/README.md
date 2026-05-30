@@ -35,6 +35,29 @@ npm run build                # production build
 
 The calculators, 3D reconstruction, intake and methodology are **fully local** and need no API key. Only `/agent` calls the model; set `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`) in `.env.local` to enable it.
 
+## Deployment (Vercel)
+
+CI (`.github/workflows/incident-agent-ci.yml`) builds and type-checks every change to `incident-agent/`. A deploy workflow (`.github/workflows/incident-agent-deploy.yml`) ships the app to Vercel on merge to `main` (or via manual **Run workflow**).
+
+To enable deploys, link the project once and add three repository secrets:
+
+```bash
+cd incident-agent
+npx vercel link          # creates .vercel/project.json with the org & project IDs
+```
+
+Then in **GitHub → Settings → Secrets and variables → Actions**, add:
+
+| Secret | Where to find it |
+|---|---|
+| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens |
+| `VERCEL_ORG_ID` | `.vercel/project.json` (`orgId`) |
+| `VERCEL_PROJECT_ID` | `.vercel/project.json` (`projectId`) |
+
+To enable the live AI agent on the deployment, also add `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`) to the **Vercel project's** Environment Variables. Until `VERCEL_TOKEN` is present, the deploy workflow runs green and prints setup instructions instead of failing.
+
+> If you keep this app inside the parent repo, set the Vercel project's **Root Directory** to `incident-agent`. Once extracted to its own repo, the root is the repo itself.
+
 ## Physics notes
 
 All calculations are SI and intentionally transparent (screening-grade). They are upper/lower bounds and order-of-magnitude estimates where stated — air drag is neglected for free fall/projectiles, friction models are simplified, and blast is a TNT-equivalent screening only. Anything load-bearing or formal must be validated by a qualified engineer / specialist. The app says so where it matters.

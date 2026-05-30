@@ -1,0 +1,77 @@
+name: Incident Agent Deploy
+
+# Builds and deploys the incident-investigation-agent app to Vercel.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   VERCEL_TOKEN       - a Vercel access token (Account Settings → Tokens)
+#   VERCEL_ORG_ID      - from `vercel link` (.vercel/project.json) or Vercel dashboard
+#   VERCEL_PROJECT_ID  - from `vercel link` (.vercel/project.json) or Vercel dashboard
+#
+# Optional repository secret to enable the live AI agent on the deployment:
+#   ANTHROPIC_API_KEY  - set this in the Vercel project's Environment Variables
+#                        (the calculators, 3D and intake work without it).
+#
+# Until VERCEL_TOKEN is set, this workflow runs green and prints setup
+# instructions instead of failing.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "incident-agent/**"
+      - ".github/workflows/incident-agent-deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: incident-agent-deploy
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    name: Build & deploy to Vercel
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: incident-agent
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Notice if Vercel is not configured
+        if: ${{ env.VERCEL_TOKEN == '' }}
+        run: |
+          echo "::notice title=Vercel not configured::Skipping deploy."
+          echo "Add VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID as repository"
+          echo "secrets to enable automatic deployment of the incident-agent app."
+          echo "Run 'vercel link' inside incident-agent/ to obtain the org/project IDs."
+
+      - name: Set up Node.js
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Vercel CLI
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: npm install -g vercel@latest
+
+      - name: Pull Vercel environment
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build project artifacts
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy to Vercel (production)
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployed to: $url"
+          echo "::notice title=Deployed::$url"
