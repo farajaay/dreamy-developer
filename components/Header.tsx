@@ -41,6 +41,14 @@ export function Header() {
               </Link>
             );
           })}
+          <a
+            href={process.env.NEXT_PUBLIC_INVESTIGATION_URL || "http://localhost:3000"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm tracking-wide text-[color:var(--color-fg)] hover:text-[color:var(--color-accent)] transition-colors"
+          >
+            Investigation ↗
+          </a>
           <Link
             href="/contact"
             className="text-sm px-4 py-2 rounded-full bg-[color:var(--color-fg)] text-[color:var(--color-bg)] hover:bg-[color:var(--color-accent-soft)] transition-colors"
@@ -87,6 +95,15 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
+            <a
+              href={process.env.NEXT_PUBLIC_INVESTIGATION_URL || "http://localhost:3000"}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="font-display text-2xl text-[color:var(--color-fg)]"
+            >
+              Investigation ↗
+            </a>
             <Link
               href="/contact"
               onClick={() => setOpen(false)}

@@ -6,6 +6,9 @@ import Link from "next/link";
 import { api, API_BASE, uploadEvidenceWithProgress, type Case, type EvidenceItem, type Health } from "@/lib/api";
 import { reportMarkdown, reportHtml } from "@/lib/report";
 import { downloadText, openHtmlInNewTab } from "@/lib/download";
+import { PhysicsCard } from "@/components/PhysicsCard";
+import { SceneViewer } from "@/components/SceneViewer";
+import type { CalcResult, Trajectory } from "@/lib/physics";
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 
@@ -187,6 +190,7 @@ function CalculationsPanel({ caseData, calcs, onAdded }: { caseData: Case; calcs
   const active = useMemo(() => calcs.find((c) => c.id === activeId) || calcs[0], [calcs, activeId]);
   const [inputs, setInputs] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
 
   useEffect(() => {
     if (active) setInputs(Object.fromEntries(active.fields.map((f) => [f.key, f.default])));
@@ -207,11 +211,33 @@ function CalculationsPanel({ caseData, calcs, onAdded }: { caseData: Case; calcs
       <h2 className="eyebrow mb-3">Calculations ({caseData.calculations.length})</h2>
       <div className="space-y-2">
         {caseData.calculations.map((calc, i) => {
-          const top = (calc.result?.result as { label: string; value: string; unit: string }[] | undefined)?.[0];
+          const result = calc.result as unknown as CalcResult;
+          const top = result?.result?.[0];
+          const traj = result?.trajectory as Trajectory | undefined;
+          const open = expanded === i;
           return (
-            <div key={i} className="rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
-              <div className="font-medium">{calc.title}</div>
-              {top && <div className="mono text-[color:var(--color-amber-soft)]">{top.label}: {top.value} {top.unit}</div>}
+            <div key={i} className="rounded-lg border border-[color:var(--color-line)] text-xs">
+              <button
+                onClick={() => setExpanded(open ? null : i)}
+                className="flex w-full items-center justify-between gap-2 p-2 text-left"
+              >
+                <span>
+                  <span className="font-medium">{calc.title}</span>
+                  {top && <span className="mono ml-2 text-[color:var(--color-amber-soft)]">{top.value} {top.unit}</span>}
+                </span>
+                <span className="text-[color:var(--color-dim)]">{open ? "▾" : "▸"}</span>
+              </button>
+              {open && result && (
+                <div className="border-t border-[color:var(--color-line)] p-3">
+                  {traj && traj.points?.length > 1 && (
+                    <div className="mb-3">
+                      <div className="eyebrow mb-1.5">3D reconstruction — {traj.label}</div>
+                      <SceneViewer trajectory={traj} />
+                    </div>
+                  )}
+                  <PhysicsCard result={result} />
+                </div>
+              )}
             </div>
           );
         })}

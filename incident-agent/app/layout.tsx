@@ -18,11 +18,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Nav />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-[color:var(--color-line)] px-4 py-6">
-          <p className="mx-auto max-w-6xl text-xs text-[color:var(--color-dim)]">
-            Decision-support only. All outputs must be reviewed by qualified human investigators,
-            engineers and site leadership before formal use. This tool does not assign blame or make
-            legal/disciplinary determinations.
-          </p>
+          <div className="mx-auto flex max-w-6xl items-start justify-between gap-4">
+            <p className="text-xs text-[color:var(--color-dim)]">
+              Decision-support only. All outputs must be reviewed by qualified human investigators,
+              engineers and site leadership before formal use. This tool does not assign blame or make
+              legal/disciplinary determinations.
+            </p>
+            <a href="/api/logout" className="mono shrink-0 text-[11px] text-[color:var(--color-dim)] hover:text-[color:var(--color-amber)]">
+              lock ⎋
+            </a>
+          </div>
         </footer>
       </body>
     </html>
