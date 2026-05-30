@@ -90,6 +90,27 @@ export const api = {
   deleteCase: (id: string) => req<{ deleted: boolean }>(`/cases/${id}`, { method: "DELETE" }),
   addCalculation: (id: string, calculator_id: string, inputs: Record<string, number>) =>
     req<Case>(`/cases/${id}/calculations`, { method: "POST", body: JSON.stringify({ calculator_id, inputs }) }),
+  uploadEvidence: async (
+    id: string,
+    fields: { label: string; classification: string; description?: string; file?: File | null },
+  ): Promise<Case> => {
+    const fd = new FormData();
+    fd.append("label", fields.label);
+    fd.append("classification", fields.classification);
+    fd.append("description", fields.description || "");
+    if (fields.file) fd.append("file", fields.file);
+    // Note: no Content-Type header — the browser sets the multipart boundary.
+    const res = await fetch(`${API_BASE}/cases/${id}/evidence/upload`, {
+      method: "POST",
+      body: fd,
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as { detail?: string }).detail || `${res.status} ${res.statusText}`);
+    }
+    return res.json() as Promise<Case>;
+  },
   analyze: (id: string, question?: string) =>
     req<Case>(`/cases/${id}/analyze`, { method: "POST", body: JSON.stringify({ question: question || null }) }),
 };

@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { api, API_BASE, type Case, type EvidenceItem } from "@/lib/api";
+import { api, API_BASE, type Case, type EvidenceItem, type Health } from "@/lib/api";
+
+const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 
 interface CalcField { key: string; label: string; unit: string; default: number }
 interface CalcDef { id: string; title: string; category: string; fields: CalcField[] }
@@ -29,6 +31,7 @@ export default function CaseWorkspace() {
   const { id } = useParams<{ id: string }>();
   const [c, setC] = useState<Case | null>(null);
   const [calcs, setCalcs] = useState<CalcDef[]>([]);
+  const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -48,6 +51,7 @@ export default function CaseWorkspace() {
       .then((r) => r.json())
       .then(setCalcs)
       .catch(() => setCalcs([]));
+    api.health().then(setHealth).catch(() => setHealth(null));
   }, [load]);
 
   function setIntake<K extends keyof Case["intake"]>(key: K, value: string) {
@@ -65,18 +69,6 @@ export default function CaseWorkspace() {
     } finally {
       setSaving(false);
     }
-  }
-
-  async function addEvidence(item: EvidenceItem) {
-    if (!c) return;
-    const updated = await api.updateCase(c.id, { evidence: [...c.evidence, item] });
-    setC(updated);
-  }
-
-  async function removeEvidence(idx: number) {
-    if (!c) return;
-    const updated = await api.updateCase(c.id, { evidence: c.evidence.filter((_, i) => i !== idx) });
-    setC(updated);
   }
 
   async function analyze() {
@@ -164,7 +156,7 @@ export default function CaseWorkspace() {
         {/* right column: calculations + evidence */}
         <div className="space-y-6">
           <CalculationsPanel caseData={c} calcs={calcs} onAdded={setC} />
-          <EvidencePanel evidence={c.evidence} onAdd={addEvidence} onRemove={removeEvidence} />
+          <EvidencePanel caseData={c} storageConfigured={!!health?.storage_configured} onUpdated={setC} />
         </div>
       </div>
     </div>
@@ -233,23 +225,52 @@ function CalculationsPanel({ caseData, calcs, onAdded }: { caseData: Case; calcs
 }
 
 function EvidencePanel({
-  evidence,
-  onAdd,
-  onRemove,
+  caseData,
+  storageConfigured,
+  onUpdated,
 }: {
-  evidence: EvidenceItem[];
-  onAdd: (e: EvidenceItem) => void;
-  onRemove: (i: number) => void;
+  caseData: Case;
+  storageConfigured: boolean;
+  onUpdated: (c: Case) => void;
 }) {
+  const evidence = caseData.evidence;
   const [label, setLabel] = useState("");
   const [classification, setClassification] = useState("Physical");
   const [description, setDescription] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function add() {
-    if (!label.trim()) return;
-    onAdd({ label: label.trim(), classification, description: description.trim() });
+  function reset() {
     setLabel("");
     setDescription("");
+    setFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  async function add() {
+    if (!label.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      if (file) {
+        // multipart upload -> Supabase Storage, server appends the item
+        onUpdated(await api.uploadEvidence(caseData.id, { label: label.trim(), classification, description: description.trim(), file }));
+      } else {
+        const item: EvidenceItem = { label: label.trim(), classification, description: description.trim() };
+        onUpdated(await api.updateCase(caseData.id, { evidence: [...evidence, item] }));
+      }
+      reset();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Add failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(idx: number) {
+    onUpdated(await api.updateCase(caseData.id, { evidence: evidence.filter((_, i) => i !== idx) }));
   }
 
   return (
@@ -258,15 +279,27 @@ function EvidencePanel({
       <div className="space-y-2">
         {evidence.map((e, i) => (
           <div key={i} className="flex items-start justify-between gap-2 rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
-            <div>
+            <div className="min-w-0">
               <span className="mono rounded bg-[color:var(--color-panel-2)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-cyan)]">{e.classification}</span>{" "}
               <span className="font-medium">{e.label}</span>
               {e.description && <div className="text-[color:var(--color-muted)]">{e.description}</div>}
+              {e.file_url &&
+                (IMAGE_RE.test(e.file_url) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <a href={e.file_url} target="_blank" rel="noopener noreferrer">
+                    <img src={e.file_url} alt={e.label} className="mt-1.5 max-h-24 rounded border border-[color:var(--color-line)]" />
+                  </a>
+                ) : (
+                  <a href={e.file_url} target="_blank" rel="noopener noreferrer" className="mono mt-1 inline-block text-[10px] text-[color:var(--color-amber)] hover:underline">
+                    ↗ view attached file
+                  </a>
+                ))}
             </div>
-            <button onClick={() => onRemove(i)} className="text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
+            <button onClick={() => remove(i)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
           </div>
         ))}
       </div>
+
       <div className="mt-4 space-y-2 border-t border-[color:var(--color-line)] pt-4">
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Evidence label"
           className="w-full rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
@@ -278,8 +311,31 @@ function EvidencePanel({
           <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optional)"
             className="flex-1 rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
         </div>
-        <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">
-          + Add evidence
+
+        <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="block w-full text-[11px] text-[color:var(--color-muted)] file:mr-2 file:rounded-md file:border-0 file:bg-[color:var(--color-panel-2)] file:px-3 file:py-1.5 file:text-[11px] file:text-[color:var(--color-fg)] hover:file:bg-[color:var(--color-line-strong)]"
+          />
+          {file && (
+            <button onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} className="shrink-0 text-[10px] text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">
+              clear
+            </button>
+          )}
+        </div>
+
+        {file && !storageConfigured && (
+          <p className="text-[10px] text-[color:var(--color-yellow)]">
+            File storage isn&apos;t configured — set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (and an
+            &quot;evidence&quot; bucket) on the backend to attach files. The item will still upload once configured.
+          </p>
+        )}
+        {err && <p className="text-[10px] text-[color:var(--color-red)]">{err}</p>}
+
+        <button onClick={add} disabled={busy} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)] disabled:opacity-50">
+          {busy ? "Uploading…" : file ? "+ Upload file & add evidence" : "+ Add evidence"}
         </button>
       </div>
     </section>
