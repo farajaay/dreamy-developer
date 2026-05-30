@@ -78,6 +78,16 @@ To enable the live AI agent on the deployment, also add `ANTHROPIC_API_KEY` (and
 
 All calculations are SI and intentionally transparent (screening-grade). They are upper/lower bounds and order-of-magnitude estimates where stated — air drag is neglected for free fall/projectiles, friction models are simplified, and blast is a TNT-equivalent screening only. Anything load-bearing or formal must be validated by a qualified engineer / specialist. The app says so where it matters.
 
+## Documentation
+
+Full documentation is in [`docs/`](docs/) and rendered in-app at **`/docs`**:
+
+- [Initial instructions / mission](docs/00-initial-instructions.md)
+- [Architecture & workflow diagram](docs/01-architecture.md)
+- [Components & I/O](docs/02-components.md)
+- [User & operator manual](docs/03-manual.md)
+- [Changelog](docs/04-changelog.md)
+
 ## Disclaimer
 
 This software is not a certified forensic tool. It produces decision-support material to help qualified investigators think clearly, reconstruct accurately and prevent recurrence. It does not make legal, regulatory or disciplinary determinations.

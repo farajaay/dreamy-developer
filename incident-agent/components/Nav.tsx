@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/reconstruct", label: "3D Reconstruct" },
   { href: "/methodology", label: "Methodology" },
   { href: "/agent", label: "AI Agent" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function Nav() {

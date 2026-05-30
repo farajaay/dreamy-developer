@@ -8,6 +8,7 @@ const CAPABILITIES = [
   { href: "/reconstruct", title: "3D reconstruction", body: "Real-scale, physics-driven 3D scenes you can orbit, plus exportable Three.js and Blender scripts traceable to the calculations." },
   { href: "/methodology", title: "Methodology & expertise", body: "16-step workflow, RCA methods, the team you need, evidence classes, witness guide and all 20 output artifacts." },
   { href: "/agent", title: "AI investigation agent", body: "Chat with the senior-investigator agent that works to the standard response structure and never invents evidence." },
+  { href: "/docs", title: "Documentation", body: "Workflow diagram, architecture, component & I/O reference, API reference, user manual, changelog and the mission." },
 ];
 
 export default function Home() {

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CALCULATORS, type Calculator } from "@/lib/physics";
 import { SceneViewer } from "@/components/SceneViewer";
+import { AttachToCase } from "@/components/AttachToCase";
 import { threeJsScene, blenderScript } from "@/lib/reconstruct";
 import { downloadText } from "@/lib/download";
 
@@ -113,6 +114,9 @@ export default function ReconstructPage() {
             <span className="mono">blender --python reconstruction-{calc.id}.py</span>. Both map physics &quot;up&quot;
             correctly for their coordinate systems.
           </p>
+          <div className="mt-4 border-t border-[color:var(--color-line)] pt-4">
+            <AttachToCase calculatorId={calc.id} inputs={values} what="reconstruction" />
+          </div>
         </div>
       )}
     </div>

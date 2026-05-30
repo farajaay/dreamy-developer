@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CALCULATORS, type Calculator } from "@/lib/physics";
 import { PhysicsCard } from "@/components/PhysicsCard";
 import { SceneViewer } from "@/components/SceneViewer";
+import { AttachToCase } from "@/components/AttachToCase";
 import { downloadText } from "@/lib/download";
 
 function defaults(calc: Calculator): Record<string, number> {
@@ -131,6 +132,9 @@ export default function PhysicsPage() {
                 </button>
               </div>
               <PhysicsCard result={result} />
+              <div className="mt-5 border-t border-[color:var(--color-line)] pt-4">
+                <AttachToCase calculatorId={calc.id} inputs={values} />
+              </div>
             </div>
           )}
         </div>
