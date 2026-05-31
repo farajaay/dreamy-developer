@@ -390,17 +390,7 @@ function EvidencePanel({
               <span className="mono rounded bg-[color:var(--color-panel-2)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-cyan)]">{e.classification}</span>{" "}
               <span className="font-medium break-words">{e.label}</span>
               {e.description && <div className="text-[color:var(--color-muted)]">{e.description}</div>}
-              {e.file_url &&
-                (IMAGE_RE.test(e.file_url) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <a href={e.file_url} target="_blank" rel="noopener noreferrer">
-                    <img src={e.file_url} alt={e.label} className="mt-1.5 max-h-24 rounded border border-[color:var(--color-line)]" />
-                  </a>
-                ) : (
-                  <a href={e.file_url} target="_blank" rel="noopener noreferrer" className="mono mt-1 inline-block text-[10px] text-[color:var(--color-amber)] hover:underline">
-                    ↗ view attached file
-                  </a>
-                ))}
+              <EvidenceFile item={e} />
             </div>
             <button onClick={() => remove(i)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
           </div>
@@ -1010,5 +1000,35 @@ function EvidenceChecklistPanel({ caseData, onUpdated }: { caseData: Case; onUpd
         })}
       </div>
     </section>
+  );
+}
+
+function EvidenceFile({ item }: { item: EvidenceItem }) {
+  const [url, setUrl] = useState<string | null>(item.file_url ?? null);
+
+  useEffect(() => {
+    if (item.file_url) {
+      setUrl(item.file_url);
+      return;
+    }
+    if (item.file_path) {
+      // private bucket — mint a short-lived signed URL on demand
+      api.signedUrl(item.file_path).then(setUrl).catch(() => setUrl(null));
+    }
+  }, [item.file_url, item.file_path]);
+
+  if (!item.file_url && !item.file_path) return null;
+  if (!url) return <div className="mono mt-1 text-[10px] text-[color:var(--color-dim)]">resolving file…</div>;
+
+  const isImage = IMAGE_RE.test(item.file_path || item.file_url || "");
+  return isImage ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <a href={url} target="_blank" rel="noopener noreferrer">
+      <img src={url} alt={item.label} className="mt-1.5 max-h-24 rounded border border-[color:var(--color-line)]" />
+    </a>
+  ) : (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="mono mt-1 inline-block text-[10px] text-[color:var(--color-amber)] hover:underline">
+      ↗ view attached file
+    </a>
   );
 }

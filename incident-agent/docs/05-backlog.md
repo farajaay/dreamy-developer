@@ -26,10 +26,14 @@ Tracked future work. Ordered roughly by priority.
       automatically and fed to the agent and the report (section 12).
 
 ## Platform
-- [ ] Signed URLs for a private evidence bucket (instead of public).
+- [x] Signed URLs for a private evidence bucket (instead of public). Done — set
+      `SUPABASE_EVIDENCE_PUBLIC=false`; uploads store the object path, `/storage/sign`
+      mints short-lived signed URLs, and the workspace resolves them on demand.
 - [ ] Server-side PDF generation for reports (currently browser print-to-PDF).
 - [ ] Backend persistence migration tooling / non-JSONB normalized schema option.
-- [ ] Auth on the backend shared with the frontend session.
+- [x] Auth on the backend shared with the frontend session. Done in Phase 7 — the BFF
+      proxy (`app/api/backend`) sits behind the UI password gate and injects the backend
+      token, so backend access requires a valid session.
 
 ## Done (recent)
 - [x] Findings & Corrective Action Plan (CAPA) on a case.

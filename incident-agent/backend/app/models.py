@@ -23,8 +23,10 @@ class EvidenceItem(BaseModel):
     # Direct | Indirect | Witness | Digital | Physical | Procedural | Missing/weak
     classification: str = "Physical"
     description: str = ""
-    # storage path / public URL if a file was uploaded
+    # public URL (public bucket) — None for private buckets
     file_url: Optional[str] = None
+    # object path within the bucket (used to mint signed URLs for private buckets)
+    file_path: Optional[str] = None
 
 
 class Calculation(BaseModel):

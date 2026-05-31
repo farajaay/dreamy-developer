@@ -84,6 +84,7 @@ def health() -> dict:
         "status": "ok",
         "persistence": store.backend_name(),
         "storage_configured": storage.configured(),
+        "storage_public": storage.EVIDENCE_PUBLIC,
         "agent_configured": bool(os.getenv("ANTHROPIC_API_KEY")),
     }
 
@@ -193,15 +194,29 @@ async def upload_evidence(
     if not case:
         raise HTTPException(404, "Case not found")
     file_url = None
+    file_path = None
     if file is not None:
         content = await file.read()
         if not storage.configured():
             raise HTTPException(503, "File storage not configured (set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY).")
-        file_url = storage.upload(case_id, file.filename or "evidence", content, file.content_type or "application/octet-stream")
+        res = storage.upload(case_id, file.filename or "evidence", content, file.content_type or "application/octet-stream")
+        if res:
+            file_url = res["url"]
+            file_path = res["path"]
     case.evidence.append(
-        EvidenceItem(label=label, classification=classification, description=description, file_url=file_url)
+        EvidenceItem(label=label, classification=classification, description=description, file_url=file_url, file_path=file_path)
     )
     return store.save_case(case)
+
+
+@app.get("/storage/sign")
+def sign_object(path: str, expires_in: int = 3600) -> dict:
+    if not storage.configured():
+        raise HTTPException(503, "File storage not configured.")
+    url = storage.signed_url(path, expires_in)
+    if not url:
+        raise HTTPException(404, "Could not create a signed URL for that path.")
+    return {"url": url}
 
 
 @app.post("/cases/{case_id}/analyze", response_model=Case)

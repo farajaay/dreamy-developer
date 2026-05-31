@@ -30,6 +30,7 @@ export interface EvidenceItem {
   classification: string;
   description: string;
   file_url?: string | null;
+  file_path?: string | null;
 }
 
 export interface Calculation {
@@ -138,6 +139,7 @@ export interface Health {
   status: string;
   persistence: string;
   storage_configured: boolean;
+  storage_public?: boolean;
   agent_configured: boolean;
 }
 
@@ -189,6 +191,8 @@ export const api = {
   },
   analyze: (id: string, question?: string) =>
     req<Case>(`/cases/${id}/analyze`, { method: "POST", body: JSON.stringify({ question: question || null }) }),
+  signedUrl: (path: string) =>
+    req<{ url: string }>(`/storage/sign?path=${encodeURIComponent(path)}`).then((r) => r.url),
 };
 
 /**
