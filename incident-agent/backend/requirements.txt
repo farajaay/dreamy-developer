@@ -5,3 +5,4 @@ python-multipart==0.0.20
 httpx==0.28.1
 psycopg[binary]==3.2.3
 anthropic==0.71.0
+reportlab==4.2.5

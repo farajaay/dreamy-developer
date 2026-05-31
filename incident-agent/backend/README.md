@@ -39,6 +39,8 @@ or set the variables in your shell / deployment platform.
 | DELETE | `/cases/{id}` | Delete a case |
 | POST | `/cases/{id}/calculations` | Compute and attach a calculation |
 | POST | `/cases/{id}/evidence/upload` | Upload an evidence file (Supabase Storage) |
+| GET | `/cases/{id}/report.pdf` | Server-generated 12-section investigation PDF |
+| GET | `/storage/sign?path=` | Mint a short-lived signed URL (private bucket) |
 | POST | `/cases/{id}/analyze` | **Run the AI agent grounded in the case** |
 
 ## Configuration

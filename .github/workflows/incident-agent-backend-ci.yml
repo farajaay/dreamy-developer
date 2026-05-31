@@ -65,6 +65,10 @@ jobs:
           assert analyzed["analysis"], analyzed
           assert len(analyzed["calculations"]) == 1
 
+          # server-side PDF report
+          pdf = c.get(f"/cases/{cid}/report.pdf")
+          assert pdf.status_code == 200 and pdf.content[:5] == b"%PDF-", pdf.status_code
+
           # unknown calculator -> 404
           assert c.post("/physics/compute", json={"calculator_id": "nope", "inputs": {}}).status_code == 404
 

@@ -20,7 +20,7 @@ import os
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from . import physics, store, storage
 from .agent import analyze as run_agent
@@ -217,6 +217,21 @@ def sign_object(path: str, expires_in: int = 3600) -> dict:
     if not url:
         raise HTTPException(404, "Could not create a signed URL for that path.")
     return {"url": url}
+
+
+@app.get("/cases/{case_id}/report.pdf")
+def case_report_pdf(case_id: str):
+    case = store.get_case(case_id)
+    if not case:
+        raise HTTPException(404, "Case not found")
+    from .report_pdf import build_pdf
+
+    pdf = build_pdf(case)
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="report-{case_id}.pdf"'},
+    )
 
 
 @app.post("/cases/{case_id}/analyze", response_model=Case)

@@ -126,9 +126,15 @@ export default function CaseWorkspace() {
         <p className="mono text-[11px] text-[color:var(--color-dim)]">{c.id} · updated {new Date(c.updated_at).toLocaleString()}</p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="eyebrow">Export report</span>
+          <button onClick={() => window.open(`${API_BASE}/cases/${c.id}/report.pdf`, "_blank")}
+            className="rounded-md bg-[color:var(--color-amber)] px-3 py-1 text-xs font-medium text-[color:var(--color-bg)] hover:bg-[color:var(--color-amber-soft)]"
+            title="Server-generated PDF of the saved case">
+            PDF
+          </button>
           <button onClick={() => openHtmlInNewTab(reportHtml(c))}
-            className="rounded-md bg-[color:var(--color-amber)] px-3 py-1 text-xs font-medium text-[color:var(--color-bg)] hover:bg-[color:var(--color-amber-soft)]">
-            Printable / PDF
+            className="rounded-md border border-[color:var(--color-line-strong)] px-3 py-1 text-xs hover:border-[color:var(--color-amber)]"
+            title="Print-to-PDF from the live (unsaved) view">
+            Printable HTML
           </button>
           <button onClick={() => downloadText(`report-${c.id}.html`, reportHtml(c), "text/html")}
             className="rounded-md border border-[color:var(--color-line-strong)] px-3 py-1 text-xs hover:border-[color:var(--color-amber)]">
