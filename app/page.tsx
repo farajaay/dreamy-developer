@@ -49,15 +49,17 @@ export default function HomePage() {
                   {home.ctaSecondary.label}
                   <span aria-hidden>→</span>
                 </Link>
-                <a
-                  href={process.env.NEXT_PUBLIC_INVESTIGATION_URL || "http://localhost:3000"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm tracking-wide text-[color:var(--color-accent)] hover:text-[color:var(--color-fg)] transition-colors"
-                >
-                  Incident investigation app
-                  <span aria-hidden>↗</span>
-                </a>
+                {showInvestigation && (
+                  <a
+                    href={investigationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-sm tracking-wide text-[color:var(--color-accent)] hover:text-[color:var(--color-fg)] transition-colors"
+                  >
+                    Incident investigation app
+                    <span aria-hidden>↗</span>
+                  </a>
+                )}
               </Reveal>
             </div>
 
