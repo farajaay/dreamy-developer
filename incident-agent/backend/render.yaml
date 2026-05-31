@@ -1,0 +1,34 @@
+# Render blueprint for the incident-agent FastAPI backend.
+# In Render: New → Blueprint → point at this repo. Render reads this file,
+# builds incident-agent/backend with its Dockerfile, and exposes a public URL.
+# Set the secret env vars (marked sync:false) in the Render dashboard.
+services:
+  - type: web
+    name: incident-agent-backend
+    runtime: docker
+    rootDir: incident-agent/backend
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: BACKEND_API_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-4-6
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_EVIDENCE_BUCKET
+        value: evidence
+      - key: SUPABASE_EVIDENCE_PUBLIC
+        value: "false"
+      # Comma-separated allowed browser origins. With the Next.js proxy this is
+      # rarely hit, but set it to your frontend URL for safety.
+      - key: FRONTEND_ORIGINS
+        value: https://incident-agent.vercel.app

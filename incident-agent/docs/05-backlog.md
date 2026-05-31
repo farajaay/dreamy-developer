@@ -48,3 +48,6 @@ Tracked future work. Ordered roughly by priority.
 - [x] Deployment scaffolding: Dockerfiles (frontend standalone + backend), docker-compose,
       and DEPLOYMENT.md. Main-site investigation link is hidden until
       NEXT_PUBLIC_INVESTIGATION_URL is set to a real (non-localhost) URL.
+- [x] Backend host configs + deploy: backend Dockerfile, Render blueprint
+      (render.yaml), Fly config (fly.toml), and a backend deploy workflow
+      (Render hook / Fly). Frontend Vercel deploy workflow already present.

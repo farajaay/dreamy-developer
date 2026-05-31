@@ -1,0 +1,61 @@
+name: Incident Agent Backend Deploy
+
+# Triggers a deploy of the FastAPI backend on the host of your choice.
+#
+# Render (recommended, zero-config with backend/render.yaml):
+#   In Render, create a Blueprint from this repo; Render auto-deploys on push.
+#   For an explicit CI trigger, add a Deploy Hook URL as the secret
+#   RENDER_DEPLOY_HOOK_URL (Render → service → Settings → Deploy Hook).
+#
+# Fly.io alternative: add FLY_API_TOKEN and uncomment the Fly job.
+#
+# Until a secret is set, this workflow runs green and prints setup instructions.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "incident-agent/backend/**"
+      - ".github/workflows/incident-agent-backend-deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: incident-agent-backend-deploy
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Trigger Render deploy
+    runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Notice if Render is not configured
+        if: ${{ env.RENDER_DEPLOY_HOOK_URL == '' }}
+        run: |
+          echo "::notice title=Render not configured::Skipping backend deploy."
+          echo "Either create a Render Blueprint from incident-agent/backend/render.yaml"
+          echo "(auto-deploys on push), or add RENDER_DEPLOY_HOOK_URL as a repo secret"
+          echo "to trigger a deploy from CI."
+
+      - name: Trigger Render deploy hook
+        if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$RENDER_DEPLOY_HOOK_URL")
+          echo "Render deploy hook responded: $code"
+          test "$code" -ge 200 -a "$code" -lt 300
+
+  # --- Fly.io alternative -----------------------------------------------------
+  # fly:
+  #   name: Deploy to Fly.io
+  #   runs-on: ubuntu-latest
+  #   if: ${{ secrets.FLY_API_TOKEN != '' }}
+  #   defaults:
+  #     run:
+  #       working-directory: incident-agent/backend
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: superfly/flyctl-actions/setup-flyctl@master
+  #     - run: flyctl deploy --remote-only
+  #       env:
+  #         FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

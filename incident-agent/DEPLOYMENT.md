@@ -15,11 +15,17 @@ The browser only ever talks to the frontend; the frontend's server-side proxy
 
 ## Option A — Vercel (frontend) + container host (backend)  ·  recommended
 
-1. **Deploy the backend** (Render / Railway / Fly.io) using
-   `incident-agent/backend/Dockerfile`. Set env: `BACKEND_API_TOKEN`,
-   `ANTHROPIC_API_KEY`, and (optional) `DATABASE_URL`, `SUPABASE_URL`,
-   `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_EVIDENCE_PUBLIC`. Note its public URL,
-   e.g. `https://incident-backend.onrender.com`.
+1. **Deploy the backend** using `incident-agent/backend/Dockerfile`. Ready-made
+   configs are included:
+   - **Render** — create a Blueprint from `incident-agent/backend/render.yaml`
+     (auto-deploys on push). Optional CI trigger: add `RENDER_DEPLOY_HOOK_URL`
+     as a repo secret (workflow `incident-agent-backend-deploy.yml`).
+   - **Fly.io** — `cd incident-agent/backend && fly launch --no-deploy && fly deploy`
+     (uses `fly.toml`); set secrets with `fly secrets set ...`.
+   Set env: `BACKEND_API_TOKEN`, `ANTHROPIC_API_KEY`, and (optional)
+   `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `SUPABASE_EVIDENCE_PUBLIC`. Note its public URL,
+   e.g. `https://incident-agent-backend.onrender.com`.
 2. **Deploy the frontend** on Vercel — create a project with **Root Directory =
    `incident-agent`**. Set env (server-side):
    - `BACKEND_INTERNAL_URL` = the backend URL from step 1
@@ -43,6 +49,31 @@ docker compose up --build   # frontend :3000, backend :8000
 
 Put a reverse proxy (Caddy or Nginx) in front of `:3000` for HTTPS and a public
 domain, then set `NEXT_PUBLIC_INVESTIGATION_URL` on the main site to that domain.
+
+## Environment variables
+
+| Where | Variable | Purpose |
+|---|---|---|
+| Backend | `BACKEND_API_TOKEN` | Required for API auth; must match the frontend's value |
+| Backend | `ANTHROPIC_API_KEY` | Enables the live AI agent |
+| Backend | `DATABASE_URL` | Supabase Postgres (persistence); in-memory if unset |
+| Backend | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Evidence file storage |
+| Backend | `SUPABASE_EVIDENCE_PUBLIC` | `false` → private bucket + signed URLs |
+| Frontend | `BACKEND_INTERNAL_URL` | URL of the deployed backend (server-side) |
+| Frontend | `BACKEND_API_TOKEN` | Same value as the backend (injected by the proxy) |
+| Frontend | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | Sign-in gate (same as the main site) |
+| Frontend | `ANTHROPIC_API_KEY` | Standalone `/agent` quick-chat |
+| **Main site** | `NEXT_PUBLIC_INVESTIGATION_URL` | The deployed frontend URL → reveals the link |
+
+## CI workflows
+
+- `incident-agent-ci.yml` / `incident-agent-backend-ci.yml` — build + tests on PR.
+- `incident-agent-deploy.yml` — deploys the frontend to Vercel (needs
+  `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
+- `incident-agent-backend-deploy.yml` — triggers the backend deploy (needs
+  `RENDER_DEPLOY_HOOK_URL`, or use Render Blueprint auto-deploy / Fly).
+
+All deploy workflows run green and print instructions until their secrets exist.
 
 ## Checklist
 
