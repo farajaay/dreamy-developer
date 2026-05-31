@@ -147,6 +147,8 @@ def update_case(case_id: str, body: CaseUpdate) -> Case:
         case.five_whys = body.five_whys
     if body.barriers is not None:
         case.barriers = body.barriers
+    if body.scenarios is not None:
+        case.scenarios = body.scenarios
     if body.competency is not None:
         case.competency = body.competency
     if body.corrective_actions is not None:

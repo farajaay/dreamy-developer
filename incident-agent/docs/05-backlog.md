@@ -18,7 +18,9 @@ Tracked future work. Ordered roughly by priority.
 - [x] Competency-gap matrix per case. Done — role × required competency with status
       (Competent/Gap/Expired/Not assessed) and training-record reference; fed to the agent
       and the report (section 10).
-- [ ] Scenario comparison (candidate scenarios tested against evidence).
+- [x] Scenario comparison (candidate scenarios tested against evidence). Done — named
+      scenarios with plausibility (Most probable/Plausible/Unlikely/Rejected) and
+      supporting/contradicting evidence; fed to the agent and the report (section 11).
 - [ ] Auto missing-evidence register inside a case (from the intake checklist).
 
 ## Platform

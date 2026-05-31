@@ -81,6 +81,17 @@ class Barrier(BaseModel):
     finding_id: Optional[str] = None
 
 
+class Scenario(BaseModel):
+    id: str = Field(default_factory=_id)
+    name: str
+    description: str = ""
+    # Most probable | Plausible | Unlikely | Rejected
+    plausibility: str = "Plausible"
+    # evidence/facts that support and that contradict this scenario (free text)
+    supports: str = ""
+    contradicts: str = ""
+
+
 class CompetencyItem(BaseModel):
     id: str = Field(default_factory=_id)
     role: str
@@ -134,6 +145,7 @@ class Case(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     five_whys: list[FiveWhy] = Field(default_factory=list)
     barriers: list[Barrier] = Field(default_factory=list)
+    scenarios: list[Scenario] = Field(default_factory=list)
     competency: list[CompetencyItem] = Field(default_factory=list)
     corrective_actions: list[CorrectiveAction] = Field(default_factory=list)
     # most recent AI analysis (markdown)
@@ -168,6 +180,7 @@ class CaseUpdate(BaseModel):
     findings: Optional[list[Finding]] = None
     five_whys: Optional[list[FiveWhy]] = None
     barriers: Optional[list[Barrier]] = None
+    scenarios: Optional[list[Scenario]] = None
     competency: Optional[list[CompetencyItem]] = None
     corrective_actions: Optional[list[CorrectiveAction]] = None
 

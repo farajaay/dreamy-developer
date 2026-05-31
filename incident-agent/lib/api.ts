@@ -75,6 +75,15 @@ export interface Barrier {
   finding_id?: string | null;
 }
 
+export interface Scenario {
+  id?: string;
+  name: string;
+  description: string;
+  plausibility: string; // Most probable | Plausible | Unlikely | Rejected
+  supports: string;
+  contradicts: string;
+}
+
 export interface CompetencyItem {
   id?: string;
   role: string;
@@ -106,6 +115,7 @@ export interface Case {
   findings: Finding[];
   five_whys: FiveWhy[];
   barriers: Barrier[];
+  scenarios: Scenario[];
   competency: CompetencyItem[];
   corrective_actions: CorrectiveAction[];
   analysis: string | null;
@@ -150,7 +160,7 @@ export const api = {
   getCase: (id: string) => req<Case>(`/cases/${id}`),
   updateCase: (
     id: string,
-    patch: Partial<Pick<Case, "title" | "intake" | "timeline" | "evidence" | "calculations" | "findings" | "five_whys" | "barriers" | "competency" | "corrective_actions">>,
+    patch: Partial<Pick<Case, "title" | "intake" | "timeline" | "evidence" | "calculations" | "findings" | "five_whys" | "barriers" | "scenarios" | "competency" | "corrective_actions">>,
   ) => req<Case>(`/cases/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteCase: (id: string) => req<{ deleted: boolean }>(`/cases/${id}`, { method: "DELETE" }),
   addCalculation: (id: string, calculator_id: string, inputs: Record<string, number>) =>

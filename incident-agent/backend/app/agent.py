@@ -93,6 +93,16 @@ def build_context(case: Case) -> str:
         lines.append("- (no structured RCA yet — build 5-Why chains and a barrier analysis)")
     lines.append("")
 
+    lines.append("## Candidate scenarios tested against evidence")
+    if case.scenarios:
+        for s in case.scenarios:
+            sup = f" Supports: {s.supports}." if s.supports else ""
+            con = f" Contradicts: {s.contradicts}." if s.contradicts else ""
+            lines.append(f"- [{s.plausibility}] {s.name} — {s.description}.{sup}{con}")
+    else:
+        lines.append("- (no scenarios proposed yet — list candidate scenarios and test each against ALL evidence)")
+    lines.append("")
+
     lines.append("## Competency-gap matrix")
     if case.competency:
         for cp in case.competency:

@@ -13,6 +13,7 @@ import {
   type Finding,
   type FiveWhy,
   type Barrier,
+  type Scenario,
   type CompetencyItem,
   type CorrectiveAction,
   type Health,
@@ -205,6 +206,10 @@ export default function CaseWorkspace() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <FiveWhyPanel caseData={c} onUpdated={setC} />
         <BarrierPanel caseData={c} onUpdated={setC} />
+      </div>
+
+      <div className="mt-6">
+        <ScenarioPanel caseData={c} onUpdated={setC} />
       </div>
 
       <div className="mt-6">
@@ -905,6 +910,68 @@ function CompetencyPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (
           <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" className={`flex-1 ${field}`} />
           <button onClick={add} className="shrink-0 rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+</button>
         </div>
+      </div>
+    </section>
+  );
+}
+
+const PLAUSIBILITY = ["Most probable", "Plausible", "Unlikely", "Rejected"];
+const PLAUS_COLOR: Record<string, string> = { "Most probable": "var(--color-green)", Plausible: "var(--color-amber)", Unlikely: "var(--color-dim)", Rejected: "var(--color-red)" };
+
+function ScenarioPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const scenarios = caseData.scenarios || [];
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [plausibility, setPlausibility] = useState("Plausible");
+  const [supports, setSupports] = useState("");
+  const [contradicts, setContradicts] = useState("");
+
+  async function save(next: Scenario[]) {
+    onUpdated(await api.updateCase(caseData.id, { scenarios: next }));
+  }
+  async function add() {
+    if (!name.trim()) return;
+    await save([...scenarios, { name: name.trim(), description: description.trim(), plausibility, supports: supports.trim(), contradicts: contradicts.trim() }]);
+    setName(""); setDescription(""); setSupports(""); setContradicts("");
+  }
+  async function setPlausAt(i: number, p: string) {
+    await save(scenarios.map((s, idx) => (idx === i ? { ...s, plausibility: p } : s)));
+  }
+  async function remove(i: number) {
+    await save(scenarios.filter((_, idx) => idx !== i));
+  }
+
+  const field = "rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none";
+
+  return (
+    <section className="panel p-5">
+      <h2 className="eyebrow mb-3">Candidate scenarios ({scenarios.length})</h2>
+      <div className="grid gap-3 md:grid-cols-2">
+        {scenarios.map((s, i) => (
+          <div key={i} className="rounded-lg border border-[color:var(--color-line)] p-3 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-medium">{s.name}</span>
+              <button onClick={() => remove(i)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
+            </div>
+            {s.description && <p className="mt-1 text-[color:var(--color-muted)]">{s.description}</p>}
+            {s.supports && <p className="mt-1 text-[color:var(--color-green)]">+ {s.supports}</p>}
+            {s.contradicts && <p className="mt-0.5 text-[color:var(--color-red)]">− {s.contradicts}</p>}
+            <select value={s.plausibility} onChange={(e) => setPlausAt(i, e.target.value)} className={`mt-2 ${field}`} style={{ color: PLAUS_COLOR[s.plausibility] }}>
+              {PLAUSIBILITY.map((p) => <option key={p} value={p} className="bg-[color:var(--color-panel)] text-[color:var(--color-fg)]">{p}</option>)}
+            </select>
+          </div>
+        ))}
+        {scenarios.length === 0 && <p className="text-xs text-[color:var(--color-muted)]">No scenarios yet — propose candidates and test each against ALL evidence.</p>}
+      </div>
+      <div className="mt-3 grid gap-2 border-t border-[color:var(--color-line)] pt-3 md:grid-cols-2">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Scenario name" className={field} />
+        <select value={plausibility} onChange={(e) => setPlausibility(e.target.value)} className={field}>
+          {PLAUSIBILITY.map((p) => <option key={p} value={p} className="bg-[color:var(--color-panel)]">{p}</option>)}
+        </select>
+        <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" className={`md:col-span-2 resize-y ${field}`} />
+        <input value={supports} onChange={(e) => setSupports(e.target.value)} placeholder="Evidence that supports" className={field} />
+        <input value={contradicts} onChange={(e) => setContradicts(e.target.value)} placeholder="Evidence that contradicts" className={field} />
+        <button onClick={add} className="md:col-span-2 rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add scenario</button>
       </div>
     </section>
   );
