@@ -60,6 +60,27 @@ class Finding(BaseModel):
     category: str = ""
 
 
+class FiveWhy(BaseModel):
+    id: str = Field(default_factory=_id)
+    problem: str
+    # ordered chain of "why?" answers; the last is the candidate root cause
+    whys: list[str] = Field(default_factory=list)
+    finding_id: Optional[str] = None
+
+
+class Barrier(BaseModel):
+    id: str = Field(default_factory=_id)
+    # the hazard / energy the barrier was meant to control
+    hazard: str
+    barrier: str
+    # Prevention | Mitigation
+    type: str = "Prevention"
+    # Intact | Degraded | Failed | Missing
+    status: str = "Failed"
+    notes: str = ""
+    finding_id: Optional[str] = None
+
+
 class CorrectiveAction(BaseModel):
     id: str = Field(default_factory=_id)
     action: str
@@ -100,6 +121,8 @@ class Case(BaseModel):
     evidence: list[EvidenceItem] = Field(default_factory=list)
     calculations: list[Calculation] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
+    five_whys: list[FiveWhy] = Field(default_factory=list)
+    barriers: list[Barrier] = Field(default_factory=list)
     corrective_actions: list[CorrectiveAction] = Field(default_factory=list)
     # most recent AI analysis (markdown)
     analysis: Optional[str] = None
@@ -131,6 +154,8 @@ class CaseUpdate(BaseModel):
     evidence: Optional[list[EvidenceItem]] = None
     calculations: Optional[list[Calculation]] = None
     findings: Optional[list[Finding]] = None
+    five_whys: Optional[list[FiveWhy]] = None
+    barriers: Optional[list[Barrier]] = None
     corrective_actions: Optional[list[CorrectiveAction]] = None
 
 

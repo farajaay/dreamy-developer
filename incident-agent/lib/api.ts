@@ -58,6 +58,23 @@ export interface Finding {
   category: string;
 }
 
+export interface FiveWhy {
+  id?: string;
+  problem: string;
+  whys: string[];
+  finding_id?: string | null;
+}
+
+export interface Barrier {
+  id?: string;
+  hazard: string;
+  barrier: string;
+  type: string; // Prevention | Mitigation
+  status: string; // Intact | Degraded | Failed | Missing
+  notes: string;
+  finding_id?: string | null;
+}
+
 export interface CorrectiveAction {
   id?: string;
   action: string;
@@ -78,6 +95,8 @@ export interface Case {
   evidence: EvidenceItem[];
   calculations: Calculation[];
   findings: Finding[];
+  five_whys: FiveWhy[];
+  barriers: Barrier[];
   corrective_actions: CorrectiveAction[];
   analysis: string | null;
   created_at: string;
@@ -121,7 +140,7 @@ export const api = {
   getCase: (id: string) => req<Case>(`/cases/${id}`),
   updateCase: (
     id: string,
-    patch: Partial<Pick<Case, "title" | "intake" | "timeline" | "evidence" | "calculations" | "findings" | "corrective_actions">>,
+    patch: Partial<Pick<Case, "title" | "intake" | "timeline" | "evidence" | "calculations" | "findings" | "five_whys" | "barriers" | "corrective_actions">>,
   ) => req<Case>(`/cases/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteCase: (id: string) => req<{ deleted: boolean }>(`/cases/${id}`, { method: "DELETE" }),
   addCalculation: (id: string, calculator_id: string, inputs: Record<string, number>) =>

@@ -80,6 +80,19 @@ def build_context(case: Case) -> str:
         lines.append("- (none recorded yet — propose candidate causal factors to test)")
     lines.append("")
 
+    lines.append("## Root-cause analysis")
+    if case.five_whys:
+        for w in case.five_whys:
+            chain = " → ".join(w.whys) if w.whys else "(no why-chain yet)"
+            lines.append(f"- 5-Why — Problem: {w.problem}; {chain}")
+    if case.barriers:
+        for b in case.barriers:
+            note = f" — {b.notes}" if b.notes else ""
+            lines.append(f"- Barrier [{b.type}/{b.status}] for hazard '{b.hazard}': {b.barrier}{note}")
+    if not case.five_whys and not case.barriers:
+        lines.append("- (no structured RCA yet — build 5-Why chains and a barrier analysis)")
+    lines.append("")
+
     lines.append("## Corrective / preventive actions recorded")
     if case.corrective_actions:
         for a in case.corrective_actions:

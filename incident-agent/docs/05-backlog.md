@@ -12,7 +12,9 @@ Tracked future work. Ordered roughly by priority.
 - [x] Timeline / Event & Causal Factor (ECFC) builder per case. Done — ordered,
       typed (Action/Condition/Event/Barrier failure/Cause/Observation), with confidence
       and source; fed to the agent and the report.
-- [ ] Structured RCA helpers (5-Why, bowtie/barrier, fault tree) attached to findings.
+- [x] Structured RCA helpers (5-Why, bowtie/barrier) attached to findings. Done — 5-Why
+      chains and a barrier/bowtie analysis (Intact/Degraded/Failed/Missing); fed to the agent
+      and the report.
 - [ ] Competency-gap matrix per case.
 - [ ] Scenario comparison (candidate scenarios tested against evidence).
 - [ ] Auto missing-evidence register inside a case (from the intake checklist).

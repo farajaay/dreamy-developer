@@ -11,6 +11,8 @@ import {
   type EvidenceItem,
   type TimelineEvent,
   type Finding,
+  type FiveWhy,
+  type Barrier,
   type CorrectiveAction,
   type Health,
 } from "@/lib/api";
@@ -197,6 +199,11 @@ export default function CaseWorkspace() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <FindingsPanel caseData={c} onUpdated={setC} />
         <ActionsPanel caseData={c} onUpdated={setC} />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <FiveWhyPanel caseData={c} onUpdated={setC} />
+        <BarrierPanel caseData={c} onUpdated={setC} />
       </div>
     </div>
   );
@@ -683,6 +690,138 @@ function TimelinePanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c:
           <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Source (optional)" className={field} />
         </div>
         <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add event</button>
+      </div>
+    </section>
+  );
+}
+
+const BARRIER_TYPES = ["Prevention", "Mitigation"];
+const BARRIER_STATUS = ["Intact", "Degraded", "Failed", "Missing"];
+
+function FiveWhyPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const chains = caseData.five_whys || [];
+  const [problem, setProblem] = useState("");
+
+  async function save(next: FiveWhy[]) {
+    onUpdated(await api.updateCase(caseData.id, { five_whys: next }));
+  }
+  async function addChain() {
+    if (!problem.trim()) return;
+    await save([...chains, { problem: problem.trim(), whys: [] }]);
+    setProblem("");
+  }
+  async function addWhy(i: number, why: string) {
+    if (!why.trim()) return;
+    await save(chains.map((c, idx) => (idx === i ? { ...c, whys: [...c.whys, why.trim()] } : c)));
+  }
+  async function removeWhy(ci: number, wi: number) {
+    await save(chains.map((c, idx) => (idx === ci ? { ...c, whys: c.whys.filter((_, j) => j !== wi) } : c)));
+  }
+  async function removeChain(i: number) {
+    await save(chains.filter((_, idx) => idx !== i));
+  }
+
+  const field = "rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none";
+
+  return (
+    <section className="panel p-5">
+      <h2 className="eyebrow mb-3">5-Why chains ({chains.length})</h2>
+      <div className="space-y-3">
+        {chains.map((chain, ci) => (
+          <div key={ci} className="rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-medium">{chain.problem}</span>
+              <button onClick={() => removeChain(ci)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
+            </div>
+            <ol className="mt-1 space-y-0.5 pl-4">
+              {chain.whys.map((w, wi) => (
+                <li key={wi} className="flex items-start justify-between gap-2">
+                  <span><span className="mono text-[color:var(--color-dim)]">why {wi + 1} →</span> {w}{wi === chain.whys.length - 1 && <span className="ml-1 mono text-[10px] text-[#a78bfa]">(candidate root)</span>}</span>
+                  <button onClick={() => removeWhy(ci, wi)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
+                </li>
+              ))}
+            </ol>
+            <WhyAdder onAdd={(w) => addWhy(ci, w)} field={field} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex gap-2 border-t border-[color:var(--color-line)] pt-3">
+        <input value={problem} onChange={(e) => setProblem(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addChain()} placeholder="Problem statement to drill into…" className={`flex-1 ${field}`} />
+        <button onClick={addChain} className="shrink-0 rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Chain</button>
+      </div>
+    </section>
+  );
+}
+
+function WhyAdder({ onAdd, field }: { onAdd: (w: string) => void; field: string }) {
+  const [v, setV] = useState("");
+  return (
+    <div className="mt-1.5 flex gap-2">
+      <input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { onAdd(v); setV(""); } }} placeholder="…why? (Enter)" className={`flex-1 ${field}`} />
+      <button onClick={() => { onAdd(v); setV(""); }} className="shrink-0 rounded-lg border border-[color:var(--color-line-strong)] px-2 py-1 text-[11px] hover:border-[color:var(--color-amber)]">+ why</button>
+    </div>
+  );
+}
+
+function BarrierPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const barriers = caseData.barriers || [];
+  const [hazard, setHazard] = useState("");
+  const [barrier, setBarrier] = useState("");
+  const [type, setType] = useState("Prevention");
+  const [status, setStatus] = useState("Failed");
+  const [notes, setNotes] = useState("");
+
+  async function save(next: Barrier[]) {
+    onUpdated(await api.updateCase(caseData.id, { barriers: next }));
+  }
+  async function add() {
+    if (!barrier.trim()) return;
+    await save([...barriers, { hazard: hazard.trim(), barrier: barrier.trim(), type, status, notes: notes.trim() }]);
+    setHazard(""); setBarrier(""); setNotes("");
+  }
+  async function setStatusAt(i: number, s: string) {
+    await save(barriers.map((b, idx) => (idx === i ? { ...b, status: s } : b)));
+  }
+  async function remove(i: number) {
+    await save(barriers.filter((_, idx) => idx !== i));
+  }
+
+  const STATUS_COLOR: Record<string, string> = { Intact: "var(--color-green)", Degraded: "var(--color-yellow)", Failed: "var(--color-red)", Missing: "var(--color-red)" };
+  const field = "rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none";
+
+  return (
+    <section className="panel p-5">
+      <h2 className="eyebrow mb-3">Barrier / bowtie analysis ({barriers.length})</h2>
+      <div className="space-y-2">
+        {barriers.map((b, i) => (
+          <div key={i} className="rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <span><span className="font-medium">{b.barrier}</span> <span className="text-[10px] text-[color:var(--color-dim)]">for {b.hazard || "hazard"}</span></span>
+              <button onClick={() => remove(i)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
+            </div>
+            {b.notes && <div className="text-[10px] text-[color:var(--color-dim)]">{b.notes}</div>}
+            <div className="mt-1 flex items-center gap-2">
+              <span className="text-[10px] text-[color:var(--color-dim)]">{b.type}</span>
+              <select value={b.status} onChange={(e) => setStatusAt(i, e.target.value)} className={field} style={{ color: STATUS_COLOR[b.status] }}>
+                {BARRIER_STATUS.map((s) => <option key={s} value={s} className="bg-[color:var(--color-panel)] text-[color:var(--color-fg)]">{s}</option>)}
+              </select>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 space-y-2 border-t border-[color:var(--color-line)] pt-3">
+        <input value={hazard} onChange={(e) => setHazard(e.target.value)} placeholder="Hazard / energy controlled" className={`w-full ${field}`} />
+        <input value={barrier} onChange={(e) => setBarrier(e.target.value)} placeholder="Barrier / control" className={`w-full ${field}`} />
+        <div className="grid grid-cols-2 gap-2">
+          <select value={type} onChange={(e) => setType(e.target.value)} className={field}>
+            {BARRIER_TYPES.map((t) => <option key={t} value={t} className="bg-[color:var(--color-panel)]">{t}</option>)}
+          </select>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className={field}>
+            {BARRIER_STATUS.map((s) => <option key={s} value={s} className="bg-[color:var(--color-panel)]">{s}</option>)}
+          </select>
+        </div>
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (why it failed)" className={`w-full ${field}`} />
+        <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add barrier</button>
       </div>
     </section>
   );

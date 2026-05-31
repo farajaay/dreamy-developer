@@ -143,6 +143,10 @@ def update_case(case_id: str, body: CaseUpdate) -> Case:
         case.calculations = body.calculations
     if body.findings is not None:
         case.findings = body.findings
+    if body.five_whys is not None:
+        case.five_whys = body.five_whys
+    if body.barriers is not None:
+        case.barriers = body.barriers
     if body.corrective_actions is not None:
         case.corrective_actions = body.corrective_actions
     return store.save_case(case)
