@@ -32,7 +32,10 @@ Tracked future work. Ordered roughly by priority.
 - [x] Server-side PDF generation for reports. Done — `GET /cases/{id}/report.pdf` builds a
       paginated 12-section PDF with reportlab (pure Python); the workspace 'PDF' button opens
       it via the proxy. Client print-to-PDF (Printable HTML) retained for the live view.
-- [ ] Backend persistence migration tooling / non-JSONB normalized schema option.
+- [x] Backend persistence migration tooling / non-JSONB normalized schema option. Done —
+      a dependency-free versioned migration runner (`python -m app.migrate`, auto-applied on
+      startup) with `migrations/0001_initial.sql`, plus `normalized_schema.optional.sql` as an
+      opt-in relational schema.
 - [x] Auth on the backend shared with the frontend session. Done in Phase 7 — the BFF
       proxy (`app/api/backend`) sits behind the UI password gate and injects the backend
       token, so backend access requires a valid session.

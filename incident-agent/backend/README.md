@@ -50,7 +50,18 @@ See `.env.example`. `DATABASE_URL` is a Supabase Postgres connection string
 enable evidence uploads. `ANTHROPIC_API_KEY` enables the live agent.
 `FRONTEND_ORIGINS` controls CORS.
 
-## Schema
+## Schema & migrations
 
-`supabase_schema.sql` creates the `cases` table (also auto-created on startup).
-Cases are stored as a single JSONB document for fast iteration during testing.
+Versioned SQL migrations live in `migrations/` and are applied by a small,
+dependency-free runner. They run automatically on startup (when `DATABASE_URL`
+is set), or manually:
+
+```bash
+python -m app.migrate            # apply pending migrations
+python -m app.migrate --status   # list applied / pending
+```
+
+Cases are stored as a single JSONB document (`migrations/0001_initial.sql`) for
+flexibility. `normalized_schema.optional.sql` is an optional relational schema
+you can adopt if you need cross-case SQL querying (not applied automatically).
+`supabase_schema.sql` remains for pasting straight into the Supabase SQL editor.

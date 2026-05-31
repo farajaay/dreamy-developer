@@ -37,21 +37,13 @@ def _connect():
 
 
 def init() -> None:
-    """Ensure the cases table exists (no-op in memory mode)."""
+    """Apply pending migrations (no-op in memory mode)."""
     global _pg_ready
     if not DATABASE_URL:
         return
-    with _connect() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS cases (
-                id TEXT PRIMARY KEY,
-                data JSONB NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-            )
-            """
-        )
+    from . import migrate
+
+    migrate.run_migrations()
     _pg_ready = True
 
 
