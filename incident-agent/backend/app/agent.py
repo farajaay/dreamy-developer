@@ -93,6 +93,16 @@ def build_context(case: Case) -> str:
         lines.append("- (no structured RCA yet — build 5-Why chains and a barrier analysis)")
     lines.append("")
 
+    lines.append("## Competency-gap matrix")
+    if case.competency:
+        for cp in case.competency:
+            ev = f" [record: {cp.evidence}]" if cp.evidence else ""
+            note = f" — {cp.notes}" if cp.notes else ""
+            lines.append(f"- {cp.role}: {cp.competency} → {cp.status}{ev}{note}")
+    else:
+        lines.append("- (no competency assessment yet — verify training/competence/authorisation for those involved)")
+    lines.append("")
+
     lines.append("## Corrective / preventive actions recorded")
     if case.corrective_actions:
         for a in case.corrective_actions:

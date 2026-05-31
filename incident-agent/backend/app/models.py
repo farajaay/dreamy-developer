@@ -81,6 +81,17 @@ class Barrier(BaseModel):
     finding_id: Optional[str] = None
 
 
+class CompetencyItem(BaseModel):
+    id: str = Field(default_factory=_id)
+    role: str
+    competency: str
+    # Competent | Gap | Expired | Not assessed
+    status: str = "Not assessed"
+    # training/assessment record reference
+    evidence: str = ""
+    notes: str = ""
+
+
 class CorrectiveAction(BaseModel):
     id: str = Field(default_factory=_id)
     action: str
@@ -123,6 +134,7 @@ class Case(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     five_whys: list[FiveWhy] = Field(default_factory=list)
     barriers: list[Barrier] = Field(default_factory=list)
+    competency: list[CompetencyItem] = Field(default_factory=list)
     corrective_actions: list[CorrectiveAction] = Field(default_factory=list)
     # most recent AI analysis (markdown)
     analysis: Optional[str] = None
@@ -156,6 +168,7 @@ class CaseUpdate(BaseModel):
     findings: Optional[list[Finding]] = None
     five_whys: Optional[list[FiveWhy]] = None
     barriers: Optional[list[Barrier]] = None
+    competency: Optional[list[CompetencyItem]] = None
     corrective_actions: Optional[list[CorrectiveAction]] = None
 
 

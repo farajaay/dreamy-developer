@@ -15,7 +15,9 @@ Tracked future work. Ordered roughly by priority.
 - [x] Structured RCA helpers (5-Why, bowtie/barrier) attached to findings. Done — 5-Why
       chains and a barrier/bowtie analysis (Intact/Degraded/Failed/Missing); fed to the agent
       and the report.
-- [ ] Competency-gap matrix per case.
+- [x] Competency-gap matrix per case. Done — role × required competency with status
+      (Competent/Gap/Expired/Not assessed) and training-record reference; fed to the agent
+      and the report (section 10).
 - [ ] Scenario comparison (candidate scenarios tested against evidence).
 - [ ] Auto missing-evidence register inside a case (from the intake checklist).
 

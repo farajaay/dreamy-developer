@@ -13,6 +13,7 @@ import {
   type Finding,
   type FiveWhy,
   type Barrier,
+  type CompetencyItem,
   type CorrectiveAction,
   type Health,
 } from "@/lib/api";
@@ -204,6 +205,10 @@ export default function CaseWorkspace() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <FiveWhyPanel caseData={c} onUpdated={setC} />
         <BarrierPanel caseData={c} onUpdated={setC} />
+      </div>
+
+      <div className="mt-6">
+        <CompetencyPanel caseData={c} onUpdated={setC} />
       </div>
     </div>
   );
@@ -822,6 +827,84 @@ function BarrierPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: 
         </div>
         <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (why it failed)" className={`w-full ${field}`} />
         <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add barrier</button>
+      </div>
+    </section>
+  );
+}
+
+const COMPETENCY_STATUS = ["Competent", "Gap", "Expired", "Not assessed"];
+
+function CompetencyPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const rows = caseData.competency || [];
+  const [role, setRole] = useState("");
+  const [competency, setCompetency] = useState("");
+  const [status, setStatus] = useState("Not assessed");
+  const [evidence, setEvidence] = useState("");
+  const [notes, setNotes] = useState("");
+
+  async function save(next: CompetencyItem[]) {
+    onUpdated(await api.updateCase(caseData.id, { competency: next }));
+  }
+  async function add() {
+    if (!role.trim() || !competency.trim()) return;
+    await save([...rows, { role: role.trim(), competency: competency.trim(), status, evidence: evidence.trim(), notes: notes.trim() }]);
+    setRole(""); setCompetency(""); setEvidence(""); setNotes("");
+  }
+  async function setStatusAt(i: number, s: string) {
+    await save(rows.map((r, idx) => (idx === i ? { ...r, status: s } : r)));
+  }
+  async function remove(i: number) {
+    await save(rows.filter((_, idx) => idx !== i));
+  }
+
+  const STATUS_COLOR: Record<string, string> = { Competent: "var(--color-green)", Gap: "var(--color-red)", Expired: "var(--color-yellow)", "Not assessed": "var(--color-dim)" };
+  const field = "rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none";
+
+  return (
+    <section className="panel p-5">
+      <h2 className="eyebrow mb-3">Competency-gap matrix ({rows.length})</h2>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-left text-[color:var(--color-muted)]">
+              <th className="py-1 pr-3 font-medium">Role</th>
+              <th className="py-1 pr-3 font-medium">Required competency</th>
+              <th className="py-1 pr-3 font-medium">Status</th>
+              <th className="py-1 pr-3 font-medium">Record</th>
+              <th className="py-1 pr-3 font-medium">Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className="border-t border-[color:var(--color-line)]">
+                <td className="py-1.5 pr-3">{r.role}</td>
+                <td className="py-1.5 pr-3">{r.competency}</td>
+                <td className="py-1.5 pr-3">
+                  <select value={r.status} onChange={(e) => setStatusAt(i, e.target.value)} className={field} style={{ color: STATUS_COLOR[r.status] }}>
+                    {COMPETENCY_STATUS.map((s) => <option key={s} value={s} className="bg-[color:var(--color-panel)] text-[color:var(--color-fg)]">{s}</option>)}
+                  </select>
+                </td>
+                <td className="py-1.5 pr-3 text-[color:var(--color-dim)]">{r.evidence || "—"}</td>
+                <td className="py-1.5 pr-3 text-[color:var(--color-dim)]">{r.notes || "—"}</td>
+                <td className="py-1.5"><button onClick={() => remove(i)} className="text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button></td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={6} className="py-2 text-[color:var(--color-muted)]">No competency rows yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 grid gap-2 border-t border-[color:var(--color-line)] pt-3 sm:grid-cols-2 lg:grid-cols-5">
+        <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role" className={field} />
+        <input value={competency} onChange={(e) => setCompetency(e.target.value)} placeholder="Required competency" className={field} />
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className={field}>
+          {COMPETENCY_STATUS.map((s) => <option key={s} value={s} className="bg-[color:var(--color-panel)]">{s}</option>)}
+        </select>
+        <input value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="Training record" className={field} />
+        <div className="flex gap-2">
+          <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" className={`flex-1 ${field}`} />
+          <button onClick={add} className="shrink-0 rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+</button>
+        </div>
       </div>
     </section>
   );
