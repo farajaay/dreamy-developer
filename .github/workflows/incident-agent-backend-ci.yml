@@ -67,5 +67,16 @@ jobs:
 
           # unknown calculator -> 404
           assert c.post("/physics/compute", json={"calculator_id": "nope", "inputs": {}}).status_code == 404
+
+          # API token enforcement
+          import os
+          os.environ["BACKEND_API_TOKEN"] = "ci-token"
+          assert c.get("/health").status_code == 200            # health stays open
+          assert c.get("/cases").status_code == 401             # no token -> blocked
+          assert c.get("/cases", headers={"Authorization": "Bearer ci-token"}).status_code == 200
+          assert c.get("/cases", headers={"X-API-Token": "ci-token"}).status_code == 200
+          del os.environ["BACKEND_API_TOKEN"]
+          assert c.get("/cases").status_code == 200             # open again
+
           print("backend smoke test OK")
           PY

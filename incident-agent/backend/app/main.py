@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import os
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from . import physics, store, storage
 from .agent import analyze as run_agent
@@ -36,6 +37,31 @@ from .models import (
 )
 
 app = FastAPI(title="Incident Investigation Agent API", version="0.1.0")
+
+
+# --- API auth -----------------------------------------------------------------
+# When BACKEND_API_TOKEN is set, every request (except health/docs) must carry a
+# matching `Authorization: Bearer <token>` or `X-API-Token` header. The Next.js
+# server-side proxy injects this token, so it never reaches the browser. When
+# the token is unset, the API is open (for local testing).
+_OPEN_PATHS = {"/health", "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc", "/"}
+
+
+@app.middleware("http")
+async def require_api_token(request: Request, call_next):
+    token = os.getenv("BACKEND_API_TOKEN")
+    path = request.url.path
+    if token and path not in _OPEN_PATHS and not path.startswith("/docs"):
+        provided: str | None = None
+        auth = request.headers.get("authorization")
+        if auth and auth.lower().startswith("bearer "):
+            provided = auth[7:].strip()
+        else:
+            provided = request.headers.get("x-api-token")
+        if provided != token:
+            return JSONResponse({"detail": "Missing or invalid API token."}, status_code=401)
+    return await call_next(request)
+
 
 # CORS: allow the Next.js frontend. Configurable via FRONTEND_ORIGINS (comma-sep).
 _origins = os.getenv("FRONTEND_ORIGINS", "http://localhost:3000").split(",")

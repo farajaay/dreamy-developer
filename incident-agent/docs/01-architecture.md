@@ -41,18 +41,28 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   participant B as Browser (Next.js)
+  participant P as Next proxy (/api/backend)
   participant API as FastAPI
   participant DB as Supabase (Postgres + Storage)
   participant AI as Claude
 
-  B->>API: lib/api.ts fetch / XHR
+  B->>P: lib/api.ts fetch / XHR (same-origin, session-gated)
+  P->>API: forward + inject Bearer BACKEND_API_TOKEN
   API->>DB: read / append / save case (JSONB)
   API->>DB: upload evidence file (Storage)
-  B->>API: POST /cases/{id}/analyze
+  B->>P: POST /api/backend/cases/{id}/analyze
+  P->>API: forward (+ token)
   API->>AI: system prompt + assembled case context
   AI-->>API: 11-section analysis
-  API-->>B: updated Case (analysis saved)
+  API-->>P: updated Case
+  P-->>B: updated Case (analysis saved)
 ```
+
+**Backend auth.** The browser never talks to FastAPI directly. It calls the
+same-origin Next.js proxy (`app/api/backend/[...path]`), which is behind the
+password gate and injects `BACKEND_API_TOKEN` server-side. FastAPI rejects any
+request without the token (except `/health` and `/docs`). When the token is
+unset, the API is open for local testing.
 
 ## Graceful degradation
 

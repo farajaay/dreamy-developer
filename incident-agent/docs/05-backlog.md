@@ -3,10 +3,10 @@
 Tracked future work. Ordered roughly by priority.
 
 ## Security
-- [ ] **Protect the backend API.** The Next.js UI is password-gated (proxy.ts), but the
-      FastAPI backend is currently open. Add a shared-secret/bearer token (or forward the
-      session) so `/cases`, `/physics`, `/analyze` and evidence upload require auth.
-      Until then, do not expose the backend publicly without a network boundary.
+- [x] **Protect the backend API.** Done — `BACKEND_API_TOKEN` bearer auth on the FastAPI
+      side (health/docs stay open), and a server-side Next.js proxy (`app/api/backend`)
+      injects the token so it never reaches the browser. Backend access is now tied to the
+      password-gated UI session. Open mode remains when the token is unset (local testing).
 
 ## Investigation features
 - [ ] Timeline / Event & Causal Factor (ECFC) builder per case.

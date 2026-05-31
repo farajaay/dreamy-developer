@@ -3,8 +3,10 @@
  * Base URL is configurable via NEXT_PUBLIC_API_URL (default localhost:8000).
  */
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+// Calls go to the same-origin Next.js proxy (app/api/backend), which injects
+// the backend API token server-side and forwards to FastAPI. The browser never
+// sees the token or the backend URL.
+export const API_BASE = "/api/backend";
 
 export interface CaseIntake {
   title: string;

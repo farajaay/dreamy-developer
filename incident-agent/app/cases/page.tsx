@@ -77,8 +77,9 @@ export default function CasesPage() {
 
       {error && (
         <p className="mt-4 rounded-lg border border-[color:var(--color-red)]/40 bg-[color:var(--color-red)]/10 px-4 py-3 text-sm text-[color:var(--color-red)]">
-          {error} — is the backend running on{" "}
-          <span className="mono">{process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}</span>?
+          {error} — is the FastAPI backend running and reachable at{" "}
+          <span className="mono">BACKEND_INTERNAL_URL</span> (default{" "}
+          <span className="mono">http://localhost:8000</span>)?
         </p>
       )}
 
