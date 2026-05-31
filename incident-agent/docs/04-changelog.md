@@ -41,6 +41,15 @@ Phase-by-phase record of everything built. The in-app version is at `/docs#chang
   component & I/O reference, API reference, manual, changelog, mission) plus the markdown
   in `docs/`.
 
+## Phase 7 — Backend protection + timeline
+- **Backend API auth**: `BACKEND_API_TOKEN` bearer/`X-API-Token` middleware (health/docs open);
+  a server-side Next.js proxy (`app/api/backend`) injects the token so it never reaches the
+  browser, tying backend access to the password-gated UI session. Open when unset.
+- **Timeline / Event & Causal Factor builder** per case: typed events
+  (Action/Condition/Event/Barrier failure/Cause/Observation), confidence and source,
+  reorder + sort-by-time. Fed to the agent context and added as report section 3
+  (others renumbered).
+
 ## Verification performed
 - Frontend production builds clean (all routes type-check) at each phase.
 - Backend: real `uvicorn` boot + full create→compute→analyze→list flow; CI smoke test green.

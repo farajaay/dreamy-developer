@@ -165,7 +165,15 @@ export const CHANGELOG: ChangeEntry[] = [
     items: [
       "Password gate on the UI reusing the main site's credentials; link from the main site.",
       "Attached calculations render (PhysicsCard + live 3D) inside the case workspace.",
-      "Findings / causal factors and a Corrective & Preventive Action Plan (CAPA) per case — fed to the agent and the report. (Backend API auth still on the backlog.)",
+      "Findings / causal factors and a Corrective & Preventive Action Plan (CAPA) per case — fed to the agent and the report.",
+    ],
+  },
+  {
+    phase: "Phase 7",
+    title: "Backend protection & timeline",
+    items: [
+      "Backend API token auth + server-side proxy (BFF) so the token never reaches the browser; backend access tied to the UI session.",
+      "Timeline / Event & Causal Factor builder per case (typed, ordered, with confidence and source) — fed to the agent and the report.",
     ],
   },
 ];

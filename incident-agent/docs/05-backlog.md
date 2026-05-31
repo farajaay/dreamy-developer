@@ -9,7 +9,9 @@ Tracked future work. Ordered roughly by priority.
       password-gated UI session. Open mode remains when the token is unset (local testing).
 
 ## Investigation features
-- [ ] Timeline / Event & Causal Factor (ECFC) builder per case.
+- [x] Timeline / Event & Causal Factor (ECFC) builder per case. Done — ordered,
+      typed (Action/Condition/Event/Barrier failure/Cause/Observation), with confidence
+      and source; fed to the agent and the report.
 - [ ] Structured RCA helpers (5-Why, bowtie/barrier, fault tree) attached to findings.
 - [ ] Competency-gap matrix per case.
 - [ ] Scenario comparison (candidate scenarios tested against evidence).

@@ -9,6 +9,7 @@ import {
   uploadEvidenceWithProgress,
   type Case,
   type EvidenceItem,
+  type TimelineEvent,
   type Finding,
   type CorrectiveAction,
   type Health,
@@ -160,6 +161,8 @@ export default function CaseWorkspace() {
               ))}
             </div>
           </section>
+
+          <TimelinePanel caseData={c} onUpdated={setC} />
 
           <section className="panel p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -574,6 +577,112 @@ function ActionsPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: 
         <input value={verification} onChange={(e) => setVerification(e.target.value)} placeholder="Verification method"
           className={`w-full ${field}`} />
         <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add action</button>
+      </div>
+    </section>
+  );
+}
+
+const TL_TYPES = ["Action", "Condition", "Event", "Barrier failure", "Cause", "Observation"];
+const TL_CONF = ["Confirmed", "Probable", "Assumed"];
+const TYPE_COLOR: Record<string, string> = {
+  Action: "var(--color-cyan)",
+  Condition: "var(--color-muted)",
+  Event: "var(--color-amber)",
+  "Barrier failure": "var(--color-red)",
+  Cause: "#a78bfa",
+  Observation: "var(--color-green)",
+};
+
+function TimelinePanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const timeline = caseData.timeline || [];
+  const [time, setTime] = useState("");
+  const [title, setTitle] = useState("");
+  const [type, setType] = useState("Event");
+  const [actor, setActor] = useState("");
+  const [source, setSource] = useState("");
+  const [confidence, setConfidence] = useState("Probable");
+
+  async function save(next: TimelineEvent[]) {
+    onUpdated(await api.updateCase(caseData.id, { timeline: next }));
+  }
+  async function add() {
+    if (!title.trim()) return;
+    const item: TimelineEvent = { time: time.trim(), title: title.trim(), type, actor: actor.trim(), source: source.trim(), confidence };
+    await save([...timeline, item]);
+    setTime(""); setTitle(""); setActor(""); setSource("");
+  }
+  async function remove(i: number) {
+    await save(timeline.filter((_, idx) => idx !== i));
+  }
+  async function move(i: number, dir: -1 | 1) {
+    const j = i + dir;
+    if (j < 0 || j >= timeline.length) return;
+    const next = [...timeline];
+    [next[i], next[j]] = [next[j], next[i]];
+    await save(next);
+  }
+  async function sortByTime() {
+    await save([...timeline].sort((a, b) => (a.time || "").localeCompare(b.time || "", undefined, { numeric: true })));
+  }
+
+  const field = "rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none";
+
+  return (
+    <section className="panel p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="eyebrow">Timeline / event &amp; causal factors ({timeline.length})</h2>
+        {timeline.length > 1 && (
+          <button onClick={sortByTime} className="rounded-md border border-[color:var(--color-line-strong)] px-2 py-1 text-[10px] hover:border-[color:var(--color-amber)]">
+            sort by time
+          </button>
+        )}
+      </div>
+
+      <ol className="relative space-y-2 border-l border-[color:var(--color-line)] pl-4">
+        {timeline.map((e, i) => (
+          <li key={i} className="relative">
+            <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full" style={{ background: TYPE_COLOR[e.type] || "var(--color-amber)" }} />
+            <div className="rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="mono text-[color:var(--color-amber-soft)]">{e.time || "?"}</span>{" "}
+                  <span className="mono rounded px-1.5 py-0.5 text-[10px]" style={{ color: TYPE_COLOR[e.type] || "var(--color-amber)", background: "var(--color-panel-2)" }}>{e.type}</span>{" "}
+                  <span className="text-[10px] text-[color:var(--color-dim)]">{e.confidence}</span>
+                  <div className="mt-0.5">{e.title}</div>
+                  {(e.actor || e.source) && (
+                    <div className="text-[10px] text-[color:var(--color-dim)]">
+                      {e.actor && <>actor: {e.actor}</>}{e.actor && e.source && " · "}{e.source && <>source: {e.source}</>}
+                    </div>
+                  )}
+                </div>
+                <div className="flex shrink-0 flex-col items-center gap-0.5 text-[color:var(--color-dim)]">
+                  <button onClick={() => move(i, -1)} className="hover:text-[color:var(--color-amber)]">▲</button>
+                  <button onClick={() => move(i, 1)} className="hover:text-[color:var(--color-amber)]">▼</button>
+                  <button onClick={() => remove(i)} className="hover:text-[color:var(--color-red)]">✕</button>
+                </div>
+              </div>
+            </div>
+          </li>
+        ))}
+        {timeline.length === 0 && <li className="text-xs text-[color:var(--color-muted)]">No events yet — reconstruct the sequence below.</li>}
+      </ol>
+
+      <div className="mt-3 space-y-2 border-t border-[color:var(--color-line)] pt-3">
+        <div className="flex gap-2">
+          <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="Time (14:20 / ISO / T-2h)" className={`w-40 ${field}`} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="What happened" className={`flex-1 ${field}`} />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <select value={type} onChange={(e) => setType(e.target.value)} className={field}>
+            {TL_TYPES.map((t) => <option key={t} value={t} className="bg-[color:var(--color-panel)]">{t}</option>)}
+          </select>
+          <select value={confidence} onChange={(e) => setConfidence(e.target.value)} className={field}>
+            {TL_CONF.map((t) => <option key={t} value={t} className="bg-[color:var(--color-panel)]">{t}</option>)}
+          </select>
+          <input value={actor} onChange={(e) => setActor(e.target.value)} placeholder="Actor (optional)" className={field} />
+          <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Source (optional)" className={field} />
+        </div>
+        <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add event</button>
       </div>
     </section>
   );

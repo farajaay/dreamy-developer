@@ -37,6 +37,20 @@ class Calculation(BaseModel):
     created_at: str = Field(default_factory=_now)
 
 
+class TimelineEvent(BaseModel):
+    id: str = Field(default_factory=_id)
+    # free-text time anchor: "14:20", an ISO timestamp, or "T-3 days"
+    time: str = ""
+    title: str
+    # Action | Condition | Event | Barrier failure | Cause | Observation
+    type: str = "Event"
+    actor: str = ""
+    # where this fact comes from (evidence item, witness, CCTV, sensor…)
+    source: str = ""
+    # Confirmed | Probable | Assumed
+    confidence: str = "Probable"
+
+
 class Finding(BaseModel):
     id: str = Field(default_factory=_id)
     description: str
@@ -82,6 +96,7 @@ class Case(BaseModel):
     id: str = Field(default_factory=_id)
     title: str = "Untitled incident"
     intake: Intake = Field(default_factory=Intake)
+    timeline: list[TimelineEvent] = Field(default_factory=list)
     evidence: list[EvidenceItem] = Field(default_factory=list)
     calculations: list[Calculation] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
@@ -112,6 +127,7 @@ class CaseCreate(BaseModel):
 class CaseUpdate(BaseModel):
     title: Optional[str] = None
     intake: Optional[Intake] = None
+    timeline: Optional[list[TimelineEvent]] = None
     evidence: Optional[list[EvidenceItem]] = None
     calculations: Optional[list[Calculation]] = None
     findings: Optional[list[Finding]] = None

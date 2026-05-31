@@ -32,6 +32,16 @@ def build_context(case: Case) -> str:
         lines.append(f"- {label}: {val.strip() if val and val.strip() else '(not provided)'}")
     lines += ["", "## Narrative", i.narrative.strip() or "(no narrative provided)", ""]
 
+    lines.append("## Timeline (event & causal factor sequence)")
+    if case.timeline:
+        for e in case.timeline:
+            who = f" — {e.actor}" if e.actor else ""
+            src = f" [source: {e.source}]" if e.source else ""
+            lines.append(f"- {e.time or '?'} · [{e.type}/{e.confidence}] {e.title}{who}{src}")
+    else:
+        lines.append("- (no timeline built yet — reconstruct the sequence and flag gaps)")
+    lines.append("")
+
     lines.append("## Evidence register")
     if case.evidence:
         for e in case.evidence:
