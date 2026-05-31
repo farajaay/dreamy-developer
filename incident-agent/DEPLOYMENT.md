@@ -50,6 +50,24 @@ docker compose up --build   # frontend :3000, backend :8000
 Put a reverse proxy (Caddy or Nginx) in front of `:3000` for HTTPS and a public
 domain, then set `NEXT_PUBLIC_INVESTIGATION_URL` on the main site to that domain.
 
+## Sharing the main site's database & secrets
+
+Both apps can run as separate deployments while sharing the **same Supabase
+database** and the **same secrets** as the main site:
+
+- **Database** — set the backend's `DATABASE_URL` to the **same** value the main
+  site uses. The investigation tables are prefixed **`iia_`** (e.g. `iia_cases`),
+  so they coexist with the main site's `tiers` / `transactions` with zero
+  collision. The prefix is configurable via `IIA_DB_PREFIX`.
+- **AI** — reuse the same `ANTHROPIC_API_KEY`.
+- **Sign-in** — set the frontend's `ADMIN_PASSWORD` + `ADMIN_SESSION_SECRET` to
+  the **same** values as the main site, so one password unlocks both.
+- **Storage** — reuse the same Supabase project; evidence files go in their own
+  bucket (default `evidence`), separate from any main-site storage.
+
+No schema changes are needed on the main site — the backend creates its own
+`iia_*` tables on first startup (or paste `backend/supabase_schema.sql`).
+
 ## Environment variables
 
 | Where | Variable | Purpose |

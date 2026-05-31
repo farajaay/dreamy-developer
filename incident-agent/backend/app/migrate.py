@@ -25,30 +25,37 @@ def migration_files() -> list[Path]:
 
 
 def _statements(sql: str) -> list[str]:
+    # Substitute the table prefix so migrations can share a DB with the main
+    # site. Migration SQL uses the {prefix} placeholder.
+    from .store import DB_PREFIX
+
+    sql = sql.replace("{prefix}", DB_PREFIX)
     # naive split is fine for our DDL (no semicolons inside string literals)
     return [s.strip() for s in sql.split(";") if s.strip()]
 
 
 def applied_versions() -> set[str]:
-    from .store import DATABASE_URL, _connect
+    from .store import DATABASE_URL, DB_PREFIX, _connect
 
     if not DATABASE_URL:
         return set()
+    table = f"{DB_PREFIX}schema_migrations"
     with _connect() as conn:
         conn.execute(
-            "CREATE TABLE IF NOT EXISTS schema_migrations ("
+            f"CREATE TABLE IF NOT EXISTS {table} ("
             "version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())"
         )
-        return {r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
+        return {r[0] for r in conn.execute(f"SELECT version FROM {table}").fetchall()}
 
 
 def run_migrations() -> list[str]:
     """Apply pending migrations; return the versions applied."""
-    from .store import DATABASE_URL, _connect
+    from .store import DATABASE_URL, DB_PREFIX, _connect
 
     if not DATABASE_URL:
         return []
 
+    table = f"{DB_PREFIX}schema_migrations"
     done = applied_versions()
     applied: list[str] = []
     with _connect() as conn:
@@ -58,7 +65,7 @@ def run_migrations() -> list[str]:
                 continue
             for stmt in _statements(f.read_text()):
                 conn.execute(stmt)
-            conn.execute("INSERT INTO schema_migrations (version) VALUES (%s)", (version,))
+            conn.execute(f"INSERT INTO {table} (version) VALUES (%s)", (version,))
             applied.append(version)
     return applied
 

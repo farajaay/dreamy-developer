@@ -62,6 +62,8 @@ python -m app.migrate --status   # list applied / pending
 ```
 
 Cases are stored as a single JSONB document (`migrations/0001_initial.sql`) for
-flexibility. `normalized_schema.optional.sql` is an optional relational schema
-you can adopt if you need cross-case SQL querying (not applied automatically).
-`supabase_schema.sql` remains for pasting straight into the Supabase SQL editor.
+flexibility. Tables are prefixed **`iia_`** (configurable via `IIA_DB_PREFIX`) so
+this backend can share a Postgres database with the main site without collisions
+— point `DATABASE_URL` at the same database. `normalized_schema.optional.sql` is
+an optional relational schema for cross-case SQL querying (not applied
+automatically). `supabase_schema.sql` is for pasting into the Supabase SQL editor.
