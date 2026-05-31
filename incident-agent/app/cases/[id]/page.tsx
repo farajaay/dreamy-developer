@@ -23,6 +23,7 @@ import { downloadText, openHtmlInNewTab } from "@/lib/download";
 import { PhysicsCard } from "@/components/PhysicsCard";
 import { SceneViewer } from "@/components/SceneViewer";
 import type { CalcResult, Trajectory } from "@/lib/physics";
+import { EVIDENCE_CHECKLIST } from "@/lib/intake";
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 
@@ -195,6 +196,7 @@ export default function CaseWorkspace() {
         <div className="space-y-6">
           <CalculationsPanel caseData={c} calcs={calcs} onAdded={setC} />
           <EvidencePanel caseData={c} storageConfigured={!!health?.storage_configured} onUpdated={setC} />
+          <EvidenceChecklistPanel caseData={c} onUpdated={setC} />
         </div>
       </div>
 
@@ -972,6 +974,40 @@ function ScenarioPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c:
         <input value={supports} onChange={(e) => setSupports(e.target.value)} placeholder="Evidence that supports" className={field} />
         <input value={contradicts} onChange={(e) => setContradicts(e.target.value)} placeholder="Evidence that contradicts" className={field} />
         <button onClick={add} className="md:col-span-2 rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add scenario</button>
+      </div>
+    </section>
+  );
+}
+
+function EvidenceChecklistPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const have = caseData.evidence_available || [];
+  const missing = EVIDENCE_CHECKLIST.filter((e) => !have.includes(e.key));
+
+  async function toggle(key: string) {
+    const next = have.includes(key) ? have.filter((k) => k !== key) : [...have, key];
+    onUpdated(await api.updateCase(caseData.id, { evidence_available: next }));
+  }
+
+  return (
+    <section className="panel p-5">
+      <h2 className="eyebrow mb-1">
+        Evidence checklist{" "}
+        <span className="rounded-full bg-[color:var(--color-red)]/15 px-2 py-0.5 text-[color:var(--color-red)]">{missing.length} missing</span>
+      </h2>
+      <p className="mb-3 text-[11px] text-[color:var(--color-dim)]">Tick what you actually hold; the missing-evidence register and the agent update automatically.</p>
+      <div className="space-y-1.5">
+        {EVIDENCE_CHECKLIST.map((e) => {
+          const present = have.includes(e.key);
+          return (
+            <label key={e.key} className="flex cursor-pointer items-start gap-2 text-xs">
+              <input type="checkbox" checked={present} onChange={() => toggle(e.key)} className="mt-0.5 accent-[color:var(--color-amber)]" />
+              <span className={present ? "" : "text-[color:var(--color-muted)]"}>
+                {e.label}
+                {!present && <span className="block text-[10px] text-[color:var(--color-dim)]">{e.collectIfMissing}</span>}
+              </span>
+            </label>
+          );
+        })}
       </div>
     </section>
   );

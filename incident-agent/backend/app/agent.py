@@ -16,6 +16,23 @@ from .models import Case
 
 MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
+# Standard perishable/important evidence categories. Mirrors the frontend
+# EVIDENCE_CHECKLIST so the auto missing-evidence register is consistent.
+EVIDENCE_CATEGORIES: list[tuple[str, str, str]] = [
+    ("photos", "Photographs / video of scene", "Photograph as-found from multiple angles with scale references before anything is moved."),
+    ("cctv", "CCTV / dashcam / bodycam footage", "Secure and export footage immediately — many systems overwrite within days."),
+    ("drawings", "Drawings / P&IDs / layouts", "Obtain current as-built drawings and the relevant P&ID/GA."),
+    ("alarms", "Alarm logs", "Export the alarm log around the event window before it rolls over."),
+    ("trends", "PLC / DCS / historian trends", "Pull historian trends and sequence-of-events at high resolution."),
+    ("maintenance", "Maintenance & inspection records", "Retrieve maintenance, inspection and defect history for the assets involved."),
+    ("permits", "Permit-to-work / LOTO / isolation", "Recover the permit, isolation certificate and LOTO records for the task."),
+    ("procedures", "SOP / JSA / method statement / MOC", "Collect the controlling procedure, risk assessment and any MOC."),
+    ("training", "Training & competency records", "Verify training, competency and authorisation for everyone involved."),
+    ("witnesses", "Witness statements", "Identify and interview witnesses individually, as soon as practicable."),
+    ("physical", "Physical evidence / failed parts", "Quarantine failed components with chain-of-custody for later analysis."),
+    ("weather", "Weather / environmental data", "Record weather, lighting, temperature and ground conditions at the time."),
+]
+
 
 def build_context(case: Case) -> str:
     i = case.intake
@@ -40,6 +57,16 @@ def build_context(case: Case) -> str:
             lines.append(f"- {e.time or '?'} · [{e.type}/{e.confidence}] {e.title}{who}{src}")
     else:
         lines.append("- (no timeline built yet — reconstruct the sequence and flag gaps)")
+    lines.append("")
+
+    have = set(case.evidence_available or [])
+    missing = [(label, collect) for key, label, collect in EVIDENCE_CATEGORIES if key not in have]
+    lines.append("## Missing-evidence register (auto)")
+    if missing:
+        for label, collect in missing:
+            lines.append(f"- MISSING — {label}: {collect}")
+    else:
+        lines.append("- (all standard evidence categories marked available)")
     lines.append("")
 
     lines.append("## Evidence register")

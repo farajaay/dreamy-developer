@@ -176,4 +176,15 @@ export const CHANGELOG: ChangeEntry[] = [
       "Timeline / Event & Causal Factor builder per case (typed, ordered, with confidence and source) — fed to the agent and the report.",
     ],
   },
+  {
+    phase: "Phase 8",
+    title: "Full investigation depth",
+    items: [
+      "Structured RCA: 5-Why chains and a barrier/bowtie analysis.",
+      "Competency-gap matrix per case.",
+      "Candidate scenario comparison (plausibility + supporting/contradicting evidence).",
+      "Auto missing-evidence register from a per-case evidence checklist.",
+      "All fed to the AI agent's context and the 12-section investigation report.",
+    ],
+  },
 ];

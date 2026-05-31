@@ -21,7 +21,9 @@ Tracked future work. Ordered roughly by priority.
 - [x] Scenario comparison (candidate scenarios tested against evidence). Done — named
       scenarios with plausibility (Most probable/Plausible/Unlikely/Rejected) and
       supporting/contradicting evidence; fed to the agent and the report (section 11).
-- [ ] Auto missing-evidence register inside a case (from the intake checklist).
+- [x] Auto missing-evidence register inside a case (from the intake checklist). Done —
+      per-case evidence checklist; missing categories (with collection actions) derived
+      automatically and fed to the agent and the report (section 12).
 
 ## Platform
 - [ ] Signed URLs for a private evidence bucket (instead of public).

@@ -135,6 +135,8 @@ def update_case(case_id: str, body: CaseUpdate) -> Case:
         case.title = body.title
     if body.intake is not None:
         case.intake = body.intake
+    if body.evidence_available is not None:
+        case.evidence_available = body.evidence_available
     if body.timeline is not None:
         case.timeline = body.timeline
     if body.evidence is not None:

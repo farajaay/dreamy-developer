@@ -109,6 +109,7 @@ export interface Case {
   id: string;
   title: string;
   intake: CaseIntake;
+  evidence_available: string[];
   timeline: TimelineEvent[];
   evidence: EvidenceItem[];
   calculations: Calculation[];
@@ -160,7 +161,7 @@ export const api = {
   getCase: (id: string) => req<Case>(`/cases/${id}`),
   updateCase: (
     id: string,
-    patch: Partial<Pick<Case, "title" | "intake" | "timeline" | "evidence" | "calculations" | "findings" | "five_whys" | "barriers" | "scenarios" | "competency" | "corrective_actions">>,
+    patch: Partial<Pick<Case, "title" | "intake" | "evidence_available" | "timeline" | "evidence" | "calculations" | "findings" | "five_whys" | "barriers" | "scenarios" | "competency" | "corrective_actions">>,
   ) => req<Case>(`/cases/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteCase: (id: string) => req<{ deleted: boolean }>(`/cases/${id}`, { method: "DELETE" }),
   addCalculation: (id: string, calculator_id: string, inputs: Record<string, number>) =>

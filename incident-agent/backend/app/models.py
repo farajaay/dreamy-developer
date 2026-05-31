@@ -139,6 +139,9 @@ class Case(BaseModel):
     id: str = Field(default_factory=_id)
     title: str = "Untitled incident"
     intake: Intake = Field(default_factory=Intake)
+    # keys of standard evidence categories marked AVAILABLE (drives the
+    # auto missing-evidence register); see EVIDENCE_CATEGORIES in agent.py
+    evidence_available: list[str] = Field(default_factory=list)
     timeline: list[TimelineEvent] = Field(default_factory=list)
     evidence: list[EvidenceItem] = Field(default_factory=list)
     calculations: list[Calculation] = Field(default_factory=list)
@@ -174,6 +177,7 @@ class CaseCreate(BaseModel):
 class CaseUpdate(BaseModel):
     title: Optional[str] = None
     intake: Optional[Intake] = None
+    evidence_available: Optional[list[str]] = None
     timeline: Optional[list[TimelineEvent]] = None
     evidence: Optional[list[EvidenceItem]] = None
     calculations: Optional[list[Calculation]] = None
