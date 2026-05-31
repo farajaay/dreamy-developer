@@ -4,6 +4,8 @@ import { home } from "@/lib/content";
 import { Reveal } from "@/components/Reveal";
 
 export default function HomePage() {
+  const investigationUrl = process.env.NEXT_PUBLIC_INVESTIGATION_URL;
+  const showInvestigation = !!investigationUrl && !investigationUrl.includes("localhost");
   return (
     <>
       {/* Hero — two-column editorial */}

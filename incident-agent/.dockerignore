@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+backend
+docs
+*.md
+.env*
+.DS_Store

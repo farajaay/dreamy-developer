@@ -45,3 +45,6 @@ Tracked future work. Ordered roughly by priority.
 - [x] Password gate on the UI reusing the main site's credentials.
 - [x] Link to the investigation app from the main site.
 - [x] Render attached calculations (PhysicsCard + 3D) in the case workspace.
+- [x] Deployment scaffolding: Dockerfiles (frontend standalone + backend), docker-compose,
+      and DEPLOYMENT.md. Main-site investigation link is hidden until
+      NEXT_PUBLIC_INVESTIGATION_URL is set to a real (non-localhost) URL.

@@ -1,0 +1,35 @@
+# Full-stack incident-agent for local/VPS deployment.
+#   docker compose up --build
+# Put a reverse proxy (Caddy/Nginx) in front for HTTPS + a public domain.
+services:
+  backend:
+    build: ./backend
+    environment:
+      - BACKEND_API_TOKEN=${BACKEND_API_TOKEN:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-sonnet-4-6}
+      - DATABASE_URL=${DATABASE_URL:-}
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+      - SUPABASE_EVIDENCE_BUCKET=${SUPABASE_EVIDENCE_BUCKET:-evidence}
+      - SUPABASE_EVIDENCE_PUBLIC=${SUPABASE_EVIDENCE_PUBLIC:-true}
+      - FRONTEND_ORIGINS=${FRONTEND_ORIGINS:-http://localhost:3000}
+    expose:
+      - "8000"
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: .
+    depends_on:
+      - backend
+    environment:
+      # server-side only: the proxy forwards to the backend and injects the token
+      - BACKEND_INTERNAL_URL=http://backend:8000
+      - BACKEND_API_TOKEN=${BACKEND_API_TOKEN:-}
+      # set BOTH to require sign-in (same values as the main site)
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - ADMIN_SESSION_SECRET=${ADMIN_SESSION_SECRET:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    ports:
+      - "3000:3000"
