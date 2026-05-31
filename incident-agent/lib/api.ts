@@ -39,12 +39,33 @@ export interface Calculation {
   created_at?: string;
 }
 
+export interface Finding {
+  id?: string;
+  description: string;
+  level: string; // Immediate | Underlying | Root
+  category: string;
+}
+
+export interface CorrectiveAction {
+  id?: string;
+  action: string;
+  type: string; // Corrective | Preventive
+  control: string; // Eliminate | Substitute | Engineering | Administrative | PPE
+  owner: string;
+  due_date: string;
+  verification: string;
+  status: string; // Open | In progress | Done | Verified
+  finding_id?: string | null;
+}
+
 export interface Case {
   id: string;
   title: string;
   intake: CaseIntake;
   evidence: EvidenceItem[];
   calculations: Calculation[];
+  findings: Finding[];
+  corrective_actions: CorrectiveAction[];
   analysis: string | null;
   created_at: string;
   updated_at: string;
@@ -85,8 +106,10 @@ export const api = {
   listCases: () => req<CaseSummary[]>("/cases"),
   createCase: (title: string) => req<Case>("/cases", { method: "POST", body: JSON.stringify({ title }) }),
   getCase: (id: string) => req<Case>(`/cases/${id}`),
-  updateCase: (id: string, patch: Partial<Pick<Case, "title" | "intake" | "evidence" | "calculations">>) =>
-    req<Case>(`/cases/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  updateCase: (
+    id: string,
+    patch: Partial<Pick<Case, "title" | "intake" | "evidence" | "calculations" | "findings" | "corrective_actions">>,
+  ) => req<Case>(`/cases/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteCase: (id: string) => req<{ deleted: boolean }>(`/cases/${id}`, { method: "DELETE" }),
   addCalculation: (id: string, calculator_id: string, inputs: Record<string, number>) =>
     req<Case>(`/cases/${id}/calculations`, { method: "POST", body: JSON.stringify({ calculator_id, inputs }) }),

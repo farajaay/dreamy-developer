@@ -3,7 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { api, API_BASE, uploadEvidenceWithProgress, type Case, type EvidenceItem, type Health } from "@/lib/api";
+import {
+  api,
+  API_BASE,
+  uploadEvidenceWithProgress,
+  type Case,
+  type EvidenceItem,
+  type Finding,
+  type CorrectiveAction,
+  type Health,
+} from "@/lib/api";
 import { reportMarkdown, reportHtml } from "@/lib/report";
 import { downloadText, openHtmlInNewTab } from "@/lib/download";
 import { PhysicsCard } from "@/components/PhysicsCard";
@@ -180,6 +189,11 @@ export default function CaseWorkspace() {
           <CalculationsPanel caseData={c} calcs={calcs} onAdded={setC} />
           <EvidencePanel caseData={c} storageConfigured={!!health?.storage_configured} onUpdated={setC} />
         </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <FindingsPanel caseData={c} onUpdated={setC} />
+        <ActionsPanel caseData={c} onUpdated={setC} />
       </div>
     </div>
   );
@@ -439,6 +453,127 @@ function EvidencePanel({
             ))}
           </ul>
         )}
+      </div>
+    </section>
+  );
+}
+
+const LEVELS = ["Immediate", "Underlying", "Root"];
+const ATYPES = ["Corrective", "Preventive"];
+const CONTROLS = ["Eliminate", "Substitute", "Engineering", "Administrative", "PPE"];
+const STATUSES = ["Open", "In progress", "Done", "Verified"];
+
+function FindingsPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const findings = caseData.findings || [];
+  const [description, setDescription] = useState("");
+  const [level, setLevel] = useState("Root");
+  const [category, setCategory] = useState("");
+
+  async function add() {
+    if (!description.trim()) return;
+    const item: Finding = { description: description.trim(), level, category: category.trim() };
+    onUpdated(await api.updateCase(caseData.id, { findings: [...findings, item] }));
+    setDescription("");
+    setCategory("");
+  }
+  async function remove(i: number) {
+    onUpdated(await api.updateCase(caseData.id, { findings: findings.filter((_, idx) => idx !== i) }));
+  }
+
+  return (
+    <section className="panel p-5">
+      <h2 className="eyebrow mb-3">Findings &amp; causal factors ({findings.length})</h2>
+      <div className="space-y-2">
+        {findings.map((f, i) => (
+          <div key={i} className="flex items-start justify-between gap-2 rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
+            <div>
+              <span className="mono rounded bg-[color:var(--color-panel-2)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-cyan)]">{f.level}</span>{" "}
+              {f.category && <span className="text-[color:var(--color-dim)]">{f.category} · </span>}
+              <span>{f.description}</span>
+            </div>
+            <button onClick={() => remove(i)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 space-y-2 border-t border-[color:var(--color-line)] pt-3">
+        <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Finding / causal factor…"
+          className="w-full resize-y rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
+        <div className="flex gap-2">
+          <select value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none">
+            {LEVELS.map((l) => <option key={l} value={l} className="bg-[color:var(--color-panel)]">{l}</option>)}
+          </select>
+          <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category (e.g. Procedure, Competency)"
+            className="flex-1 rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none" />
+        </div>
+        <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add finding</button>
+      </div>
+    </section>
+  );
+}
+
+function ActionsPanel({ caseData, onUpdated }: { caseData: Case; onUpdated: (c: Case) => void }) {
+  const actions = caseData.corrective_actions || [];
+  const [action, setAction] = useState("");
+  const [type, setType] = useState("Corrective");
+  const [control, setControl] = useState("Administrative");
+  const [owner, setOwner] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [verification, setVerification] = useState("");
+
+  async function add() {
+    if (!action.trim()) return;
+    const item: CorrectiveAction = {
+      action: action.trim(), type, control, owner: owner.trim(), due_date: dueDate, verification: verification.trim(), status: "Open",
+    };
+    onUpdated(await api.updateCase(caseData.id, { corrective_actions: [...actions, item] }));
+    setAction(""); setOwner(""); setDueDate(""); setVerification("");
+  }
+  async function setStatus(i: number, status: string) {
+    const next = actions.map((a, idx) => (idx === i ? { ...a, status } : a));
+    onUpdated(await api.updateCase(caseData.id, { corrective_actions: next }));
+  }
+  async function remove(i: number) {
+    onUpdated(await api.updateCase(caseData.id, { corrective_actions: actions.filter((_, idx) => idx !== i) }));
+  }
+
+  const field = "rounded-lg border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-2 py-1.5 text-xs focus:border-[color:var(--color-amber)] focus:outline-none";
+
+  return (
+    <section className="panel p-5">
+      <h2 className="eyebrow mb-3">Corrective &amp; preventive actions ({actions.length})</h2>
+      <div className="space-y-2">
+        {actions.map((a, i) => (
+          <div key={i} className="rounded-lg border border-[color:var(--color-line)] p-2 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-medium">{a.action}</span>
+              <button onClick={() => remove(i)} className="shrink-0 text-[color:var(--color-dim)] hover:text-[color:var(--color-red)]">✕</button>
+            </div>
+            <div className="mt-1 text-[10px] text-[color:var(--color-dim)]">
+              {a.type} · {a.control}{a.owner && ` · ${a.owner}`}{a.due_date && ` · due ${a.due_date}`}
+              {a.verification && <div>verify: {a.verification}</div>}
+            </div>
+            <select value={a.status} onChange={(e) => setStatus(i, e.target.value)} className={`mt-1.5 ${field}`}>
+              {STATUSES.map((s) => <option key={s} value={s} className="bg-[color:var(--color-panel)]">{s}</option>)}
+            </select>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 space-y-2 border-t border-[color:var(--color-line)] pt-3">
+        <textarea rows={2} value={action} onChange={(e) => setAction(e.target.value)} placeholder="Action to prevent recurrence…"
+          className={`w-full resize-y ${field}`} />
+        <div className="grid grid-cols-2 gap-2">
+          <select value={type} onChange={(e) => setType(e.target.value)} className={field}>
+            {ATYPES.map((t) => <option key={t} value={t} className="bg-[color:var(--color-panel)]">{t}</option>)}
+          </select>
+          <select value={control} onChange={(e) => setControl(e.target.value)} className={field} title="Hierarchy of control">
+            {CONTROLS.map((c) => <option key={c} value={c} className="bg-[color:var(--color-panel)]">{c}</option>)}
+          </select>
+          <input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Owner" className={field} />
+          <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={field} />
+        </div>
+        <input value={verification} onChange={(e) => setVerification(e.target.value)} placeholder="Verification method"
+          className={`w-full ${field}`} />
+        <button onClick={add} className="w-full rounded-lg border border-[color:var(--color-line-strong)] px-3 py-1.5 text-xs hover:border-[color:var(--color-amber)]">+ Add action</button>
       </div>
     </section>
   );

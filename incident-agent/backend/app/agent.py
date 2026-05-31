@@ -59,6 +59,25 @@ def build_context(case: Case) -> str:
             lines.append("")
     else:
         lines.append("- (no calculations performed yet)")
+    lines.append("")
+
+    lines.append("## Findings / causal factors recorded")
+    if case.findings:
+        for f in case.findings:
+            cat = f" ({f.category})" if f.category else ""
+            lines.append(f"- [{f.level}]{cat} {f.description}")
+    else:
+        lines.append("- (none recorded yet — propose candidate causal factors to test)")
+    lines.append("")
+
+    lines.append("## Corrective / preventive actions recorded")
+    if case.corrective_actions:
+        for a in case.corrective_actions:
+            owner = f" — owner: {a.owner}" if a.owner else ""
+            due = f", due {a.due_date}" if a.due_date else ""
+            lines.append(f"- [{a.type}/{a.control}] {a.action} (status: {a.status}{owner}{due})")
+    else:
+        lines.append("- (none recorded yet — recommend actions addressing each root cause, favouring higher-order controls)")
     return "\n".join(lines)
 
 

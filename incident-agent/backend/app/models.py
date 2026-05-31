@@ -37,6 +37,31 @@ class Calculation(BaseModel):
     created_at: str = Field(default_factory=_now)
 
 
+class Finding(BaseModel):
+    id: str = Field(default_factory=_id)
+    description: str
+    # Immediate | Underlying | Root
+    level: str = "Root"
+    # free-text system category, e.g. Procedure, Competency, Design, Supervision
+    category: str = ""
+
+
+class CorrectiveAction(BaseModel):
+    id: str = Field(default_factory=_id)
+    action: str
+    # Corrective | Preventive
+    type: str = "Corrective"
+    # hierarchy of control: Eliminate | Substitute | Engineering | Administrative | PPE
+    control: str = "Administrative"
+    owner: str = ""
+    due_date: str = ""
+    verification: str = ""
+    # Open | In progress | Done | Verified
+    status: str = "Open"
+    # optional link to the finding this addresses
+    finding_id: Optional[str] = None
+
+
 class Intake(BaseModel):
     title: str = ""
     datetime: str = ""
@@ -59,6 +84,8 @@ class Case(BaseModel):
     intake: Intake = Field(default_factory=Intake)
     evidence: list[EvidenceItem] = Field(default_factory=list)
     calculations: list[Calculation] = Field(default_factory=list)
+    findings: list[Finding] = Field(default_factory=list)
+    corrective_actions: list[CorrectiveAction] = Field(default_factory=list)
     # most recent AI analysis (markdown)
     analysis: Optional[str] = None
     created_at: str = Field(default_factory=_now)
@@ -87,6 +114,8 @@ class CaseUpdate(BaseModel):
     intake: Optional[Intake] = None
     evidence: Optional[list[EvidenceItem]] = None
     calculations: Optional[list[Calculation]] = None
+    findings: Optional[list[Finding]] = None
+    corrective_actions: Optional[list[CorrectiveAction]] = None
 
 
 class ComputeRequest(BaseModel):

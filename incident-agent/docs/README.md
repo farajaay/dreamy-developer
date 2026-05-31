@@ -10,6 +10,7 @@ version of the same material is at **`/docs`** in the running app.
 | [02-components.md](02-components.md) | Every component, its role, and its inputs / outputs. |
 | [03-manual.md](03-manual.md) | User & operator manual — how to run and use the system. |
 | [04-changelog.md](04-changelog.md) | Everything developed, phase by phase. |
+| [05-backlog.md](05-backlog.md) | Backlog / TODO (incl. backend API protection). |
 
 ## What this system is
 

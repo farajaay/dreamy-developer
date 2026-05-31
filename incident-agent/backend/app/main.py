@@ -113,6 +113,10 @@ def update_case(case_id: str, body: CaseUpdate) -> Case:
         case.evidence = body.evidence
     if body.calculations is not None:
         case.calculations = body.calculations
+    if body.findings is not None:
+        case.findings = body.findings
+    if body.corrective_actions is not None:
+        case.corrective_actions = body.corrective_actions
     return store.save_case(case)
 
 

@@ -159,4 +159,13 @@ export const CHANGELOG: ChangeEntry[] = [
       "This documentation section: workflow diagram, manual, component/I-O reference, API reference.",
     ],
   },
+  {
+    phase: "Phase 6",
+    title: "Access control, findings & corrective actions",
+    items: [
+      "Password gate on the UI reusing the main site's credentials; link from the main site.",
+      "Attached calculations render (PhysicsCard + live 3D) inside the case workspace.",
+      "Findings / causal factors and a Corrective & Preventive Action Plan (CAPA) per case — fed to the agent and the report. (Backend API auth still on the backlog.)",
+    ],
+  },
 ];
