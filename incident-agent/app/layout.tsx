@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               engineers and site leadership before formal use. This tool does not assign blame or make
               legal/disciplinary determinations.
             </p>
-            <a href="/api/logout" className="mono shrink-0 text-[11px] text-[color:var(--color-dim)] hover:text-[color:var(--color-amber)]">
+            <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/logout`} className="mono shrink-0 text-[11px] text-[color:var(--color-dim)] hover:text-[color:var(--color-amber)]">
               lock ⎋
             </a>
           </div>

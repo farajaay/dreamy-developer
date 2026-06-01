@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { BASE_PATH } from "@/lib/api";
 
 interface Msg {
   role: "user" | "assistant";
@@ -29,7 +30,7 @@ export default function AgentPage() {
     setLoading(true);
     setNotice(null);
     try {
-      const res = await fetch("/api/agent", {
+      const res = await fetch(`${BASE_PATH}/api/agent`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next }),

@@ -6,7 +6,12 @@
 // Calls go to the same-origin Next.js proxy (app/api/backend), which injects
 // the backend API token server-side and forwards to FastAPI. The browser never
 // sees the token or the backend URL.
-export const API_BASE = "/api/backend";
+//
+// basePath must be prepended manually: Next rewrites <Link>/asset URLs under
+// basePath automatically, but NOT raw fetch()/XHR calls. NEXT_PUBLIC_BASE_PATH
+// is inlined at build time.
+export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+export const API_BASE = `${BASE_PATH}/api/backend`;
 
 export interface CaseIntake {
   title: string;

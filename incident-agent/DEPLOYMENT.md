@@ -68,6 +68,35 @@ database** and the **same secrets** as the main site:
 No schema changes are needed on the main site — the backend creates its own
 `iia_*` tables on first startup (or paste `backend/supabase_schema.sql`).
 
+## Serving it under the main domain at `/investigation` (multi-zone)
+
+Instead of a separate subdomain, you can serve the investigation app under the
+**main site's domain** at `/investigation`, via a Next.js multi-zone rewrite.
+Both apps are still deployed separately; the main site proxies the path.
+
+1. **Build the investigation frontend with a base path.** Set (build-time) on
+   the investigation Vercel project:
+   - `NEXT_PUBLIC_BASE_PATH=/investigation`
+   - plus the usual `BACKEND_INTERNAL_URL`, `BACKEND_API_TOKEN`, `ADMIN_*`.
+   The app now serves all pages, assets and API routes under `/investigation`.
+2. **Point the main site at the zone.** On the **main** project set:
+   - `INVESTIGATION_ZONE_URL` = the investigation app's origin
+     (e.g. `https://incident-agent.vercel.app`) — drives the rewrite.
+   - `NEXT_PUBLIC_INVESTIGATION_PATH=/investigation` — makes the header/home
+     link point at the same-domain path.
+   Redeploy the main site. Visiting `https://<main-domain>/investigation` now
+   serves the investigation app, and the nav link uses `/investigation`.
+
+> The investigation app must be built with the SAME base path that the main site
+> rewrites to. Use `/investigation` on both, or change both together.
+
+### Link modes (main site)
+
+The "Investigation" link resolves in this order:
+- `NEXT_PUBLIC_INVESTIGATION_PATH` set → same-domain link (e.g. `/investigation`).
+- else `NEXT_PUBLIC_INVESTIGATION_URL` set (non-localhost) → external link.
+- else → hidden (no dead link).
+
 ## Environment variables
 
 | Where | Variable | Purpose |

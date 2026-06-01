@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { nav, site } from "@/lib/content";
+import { investigationLink } from "@/lib/investigation";
 
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const investigationUrl = process.env.NEXT_PUBLIC_INVESTIGATION_URL;
-  const showInvestigation = !!investigationUrl && !investigationUrl.includes("localhost");
+  const investigation = investigationLink();
 
   return (
     <header className="sticky top-0 z-40 backdrop-blur-md bg-[color:var(--color-bg)]/80 border-b border-[color:var(--color-rule)]">
@@ -43,14 +43,13 @@ export function Header() {
               </Link>
             );
           })}
-          {showInvestigation && (
+          {investigation && (
             <a
-              href={investigationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={investigation.href}
+              {...(investigation.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               className="text-sm tracking-wide text-[color:var(--color-fg)] hover:text-[color:var(--color-accent)] transition-colors"
             >
-              Investigation ↗
+              Investigation {investigation.external ? "↗" : "→"}
             </a>
           )}
           <Link
@@ -99,15 +98,14 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
-            {showInvestigation && (
+            {investigation && (
               <a
-                href={investigationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={investigation.href}
+                {...(investigation.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 onClick={() => setOpen(false)}
                 className="font-display text-2xl text-[color:var(--color-fg)]"
               >
-                Investigation ↗
+                Investigation {investigation.external ? "↗" : "→"}
               </a>
             )}
             <Link

@@ -2,10 +2,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { home } from "@/lib/content";
 import { Reveal } from "@/components/Reveal";
+import { investigationLink } from "@/lib/investigation";
 
 export default function HomePage() {
-  const investigationUrl = process.env.NEXT_PUBLIC_INVESTIGATION_URL;
-  const showInvestigation = !!investigationUrl && !investigationUrl.includes("localhost");
+  const investigation = investigationLink();
   return (
     <>
       {/* Hero — two-column editorial */}
@@ -49,15 +49,14 @@ export default function HomePage() {
                   {home.ctaSecondary.label}
                   <span aria-hidden>→</span>
                 </Link>
-                {showInvestigation && (
+                {investigation && (
                   <a
-                    href={investigationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={investigation.href}
+                    {...(investigation.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                     className="inline-flex items-center gap-2 text-sm tracking-wide text-[color:var(--color-accent)] hover:text-[color:var(--color-fg)] transition-colors"
                   >
                     Incident investigation app
-                    <span aria-hidden>↗</span>
+                    <span aria-hidden>{investigation.external ? "↗" : "→"}</span>
                   </a>
                 )}
               </Reveal>
