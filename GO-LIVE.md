@@ -77,3 +77,5 @@ Two deployments, one database:
   (`/investigation`). Change both together if you use a different path.
 - Full details and alternatives (Fly.io, Docker Compose, link modes) are in
   `incident-agent/DEPLOYMENT.md`.
+- A complete reference of every GitHub Actions secret and app env var (which to
+  set where, and which must match across apps) is in `SECRETS.md`.
