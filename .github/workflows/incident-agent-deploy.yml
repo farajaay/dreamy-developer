@@ -14,12 +14,12 @@ name: Incident Agent Deploy
 # Until VERCEL_TOKEN is set, this workflow runs green and prints setup
 # instructions instead of failing.
 
+# NOTE: If you deploy via Vercel's native Git integration (recommended, and what
+# this repo uses), you do NOT need this workflow — Vercel auto-deploys on push.
+# It is left as manual-only (workflow_dispatch) for teams that prefer CI-driven
+# deploys via the Vercel CLI. See deployment-health-check.yml for live checks.
+
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "incident-agent/**"
-      - ".github/workflows/incident-agent-deploy.yml"
   workflow_dispatch:
 
 concurrency:

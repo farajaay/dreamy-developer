@@ -1,0 +1,82 @@
+name: Deployment Health Check
+
+# Verifies the LIVE deployments are healthy. Vercel/Render deploy via their own
+# native git integrations; this workflow only checks the results.
+#
+# Configure repository VARIABLES (Settings → Secrets and variables → Actions →
+# Variables tab — these are URLs, not secrets):
+#   MAIN_SITE_URL      e.g. https://dreamy-developer.vercel.app
+#   INVESTIGATION_URL  e.g. https://incident-agent.vercel.app  (the zone app)
+#   BACKEND_URL        e.g. https://incident-agent-backend.onrender.com
+#
+# Runs after each push to main (post-deploy), on a daily schedule, or manually.
+# Skips a check whose variable is unset, so it never fails spuriously.
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deployment-health-check
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: Check live endpoints
+    runs-on: ubuntu-latest
+    env:
+      MAIN_SITE_URL: ${{ vars.MAIN_SITE_URL }}
+      INVESTIGATION_URL: ${{ vars.INVESTIGATION_URL }}
+      BACKEND_URL: ${{ vars.BACKEND_URL }}
+    steps:
+      - name: Wait for deploys to propagate
+        if: ${{ github.event_name == 'push' }}
+        run: sleep 90
+
+      - name: Check backend /health
+        if: ${{ env.BACKEND_URL != '' }}
+        run: |
+          url="${BACKEND_URL%/}/health"
+          echo "GET $url"
+          body=$(curl -fsS --retry 5 --retry-all-errors --retry-delay 10 "$url") || {
+            echo "::error title=Backend down::$url did not return 200"; exit 1; }
+          echo "$body"
+          echo "$body" | grep -q '"status":"ok"' || {
+            echo "::error title=Backend unhealthy::/health did not report status ok"; exit 1; }
+          echo "::notice title=Backend OK::$url healthy"
+
+      - name: Check main site
+        if: ${{ env.MAIN_SITE_URL != '' }}
+        run: |
+          url="${MAIN_SITE_URL%/}/"
+          code=$(curl -s -o /dev/null -w "%{http_code}" --retry 5 --retry-all-errors --retry-delay 10 "$url")
+          echo "$url -> $code"
+          test "$code" = "200" || { echo "::error title=Main site down::$url returned $code"; exit 1; }
+          echo "::notice title=Main site OK::$url ($code)"
+
+      - name: Check investigation app (direct)
+        if: ${{ env.INVESTIGATION_URL != '' }}
+        run: |
+          # The zone app is built with basePath /investigation, so its root
+          # redirects/serves under that path. Check the login or base path.
+          url="${INVESTIGATION_URL%/}/investigation"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L --retry 5 --retry-all-errors --retry-delay 10 "$url")
+          echo "$url -> $code"
+          # 200 (open) or 200-after-redirect to /investigation/login both fine.
+          test "$code" = "200" || { echo "::error title=Investigation app down::$url returned $code"; exit 1; }
+          echo "::notice title=Investigation app OK::$url ($code)"
+
+      - name: Check investigation via main domain (multi-zone rewrite)
+        if: ${{ env.MAIN_SITE_URL != '' }}
+        run: |
+          url="${MAIN_SITE_URL%/}/investigation"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L --retry 3 --retry-all-errors --retry-delay 10 "$url")
+          echo "$url -> $code"
+          if [ "$code" = "200" ]; then
+            echo "::notice title=Multi-zone OK::$url serves the investigation app ($code)"
+          else
+            echo "::warning title=Multi-zone not active::$url returned $code. Set INVESTIGATION_ZONE_URL and NEXT_PUBLIC_INVESTIGATION_PATH=/investigation on the MAIN Vercel project (and NEXT_PUBLIC_BASE_PATH=/investigation on the investigation project), then redeploy."
+          fi

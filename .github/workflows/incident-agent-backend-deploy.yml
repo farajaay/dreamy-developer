@@ -11,12 +11,12 @@ name: Incident Agent Backend Deploy
 #
 # Until a secret is set, this workflow runs green and prints setup instructions.
 
+# NOTE: If you deploy via Render's native Git integration (recommended, and what
+# this repo uses), you do NOT need this workflow — Render auto-deploys on push.
+# Left as manual-only (workflow_dispatch) for CI-driven Render/Fly deploys.
+# See deployment-health-check.yml for live post-deploy checks.
+
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "incident-agent/backend/**"
-      - ".github/workflows/incident-agent-backend-deploy.yml"
   workflow_dispatch:
 
 concurrency:
