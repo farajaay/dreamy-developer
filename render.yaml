@@ -1,0 +1,32 @@
+# Render Blueprint — MUST live at the repository root for Render to detect it.
+# Render → New → Blueprint → select this repo. It builds the FastAPI backend in
+# incident-agent/backend from its Dockerfile and gives it a public URL.
+# Set the secret env vars (sync:false) in the Render dashboard after creation.
+services:
+  - type: web
+    name: incident-agent-backend
+    runtime: docker
+    rootDir: incident-agent/backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: BACKEND_API_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-4-6
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_EVIDENCE_BUCKET
+        value: evidence
+      - key: SUPABASE_EVIDENCE_PUBLIC
+        value: "false"
+      - key: FRONTEND_ORIGINS
+        value: https://incident-agent.vercel.app
