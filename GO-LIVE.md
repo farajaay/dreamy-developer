@@ -16,8 +16,8 @@ Two deployments, one database:
 
 ## 1. Backend → Render
 
-1. Render → **New → Blueprint** → select this repo (reads
-   `incident-agent/backend/render.yaml`).
+1. Render → **New → Blueprint** → select this repo (reads `render.yaml` at the
+   **repository root** — Render only detects blueprints at the root).
 2. Set environment variables:
    - `BACKEND_API_TOKEN` = `<your generated token>`  *(keep it; reused in step 2)*
    - `ANTHROPIC_API_KEY` = `<your Anthropic key>`

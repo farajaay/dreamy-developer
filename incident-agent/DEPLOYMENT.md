@@ -17,9 +17,10 @@ The browser only ever talks to the frontend; the frontend's server-side proxy
 
 1. **Deploy the backend** using `incident-agent/backend/Dockerfile`. Ready-made
    configs are included:
-   - **Render** — create a Blueprint from `incident-agent/backend/render.yaml`
-     (auto-deploys on push). Optional CI trigger: add `RENDER_DEPLOY_HOOK_URL`
-     as a repo secret (workflow `incident-agent-backend-deploy.yml`).
+   - **Render** — New → Blueprint → select this repo; Render reads the
+     **root** `render.yaml` (Blueprints are only detected at the repo root) which
+     sets `rootDir: incident-agent/backend`. Auto-deploys on push. Optional CI
+     trigger: add `RENDER_DEPLOY_HOOK_URL` (workflow `incident-agent-backend-deploy.yml`).
    - **Fly.io** — `cd incident-agent/backend && fly launch --no-deploy && fly deploy`
      (uses `fly.toml`); set secrets with `fly secrets set ...`.
    Set env: `BACKEND_API_TOKEN`, `ANTHROPIC_API_KEY`, and (optional)

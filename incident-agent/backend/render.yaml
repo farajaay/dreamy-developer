@@ -1,14 +1,15 @@
-# Render blueprint for the incident-agent FastAPI backend.
-# In Render: New → Blueprint → point at this repo. Render reads this file,
-# builds incident-agent/backend with its Dockerfile, and exposes a public URL.
-# Set the secret env vars (marked sync:false) in the Render dashboard.
+# NOTE: Render Blueprints are only detected at the REPOSITORY ROOT.
+# The active blueprint is /render.yaml (repo root); it sets rootDir to this
+# folder. This file is kept only as a reference copy — Render does NOT read it.
+#
+# To deploy: Render → New → Blueprint → select this repo (reads /render.yaml).
 services:
   - type: web
     name: incident-agent-backend
     runtime: docker
     rootDir: incident-agent/backend
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     healthCheckPath: /health
     autoDeploy: true
     envVars:
@@ -28,7 +29,5 @@ services:
         value: evidence
       - key: SUPABASE_EVIDENCE_PUBLIC
         value: "false"
-      # Comma-separated allowed browser origins. With the Next.js proxy this is
-      # rarely hit, but set it to your frontend URL for safety.
       - key: FRONTEND_ORIGINS
         value: https://incident-agent.vercel.app
