@@ -10,7 +10,8 @@
 - [x] Phase 5: Pricing page + editorial imagery
 - [x] Phase 6: Supabase DB + admin panel + Stripe checkout
 - [x] Phase 7: Industrial & OT consulting practice (second arm) + consulting toolkit docs
-- [ ] Awaiting env vars: Resend, Supabase, Stripe, Admin
+- [x] Phase 8: Trip planner at `/trips` (private, file-based, no database)
+- [ ] Awaiting env vars: Trips, Resend, Supabase, Stripe, Admin
 
 ## Decisions Made
 - Next.js 16 (App Router) + React 19 + TypeScript
@@ -48,6 +49,7 @@
 - `lib/format.ts` — currency formatters
 - `lib/auth.ts` — admin session cookie helpers
 - `lib/stripe.ts` — Stripe client singleton
+- `app/trips/` `components/trips/` `lib/trips/` `app/api/trips/` — trip planner. Rules in `lib/trips/model.ts` (tests: `npm test`), GitHub file storage in `lib/trips/store.ts`
 - `drizzle.config.ts` — Drizzle Kit config
 - `public/photos/` — placeholder photos; README explains how to swap them
 - `consulting/` — ready-to-use consulting toolkit (intake, OT/readiness/maintenance checklists, RCA, design review, turnaround, training, proposal, findings report). See `consulting/README.md`.
@@ -97,6 +99,15 @@
 3. Set `NEXT_PUBLIC_SITE_URL` to your production URL (used for Stripe redirects).
 4. Redeploy.
 5. Visit `/admin/login`, sign in, you should see the dashboard.
+
+### 5. Trip planner (`/trips`)
+Trips are JSON files in a separate **private** GitHub repo (`destinations.json`, `trips/<id>.json`); every save is a commit.
+**This repo is public: never commit trip data, names, ages, dates or budgets here.**
+1. GitHub → Settings → Developer settings → Fine-grained tokens → new token, *only* the data repo, permission **Contents: Read and write**.
+2. Vercel env vars: `TRIPS_GITHUB_REPO` (`owner/name`), `TRIPS_GITHUB_TOKEN`, `TRIPS_PASSWORD` (10+ characters, separate from admin).
+3. Redeploy, then open `/trips`.
+
+Locally, without a token, files are read from and written to `./.trip-data` (gitignored); only `TRIPS_PASSWORD` is needed.
 
 ---
 

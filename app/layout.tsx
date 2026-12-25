@@ -3,6 +3,7 @@ import { Fraunces, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { PublicOnly } from "@/components/PublicOnly";
 import { site } from "@/lib/content";
 import "./globals.css";
 
@@ -52,10 +53,14 @@ export default function RootLayout({
       className={`${fraunces.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[color:var(--color-background)] text-[color:var(--color-foreground)]">
-        <Header />
+        <PublicOnly>
+          <Header />
+        </PublicOnly>
         <main className="flex-1">{children}</main>
-        <Footer />
-        <Analytics />
+        <PublicOnly>
+          <Footer />
+          <Analytics />
+        </PublicOnly>
       </body>
     </html>
   );
